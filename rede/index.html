@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="Wi-Fi mais rápido com o Claude, de presente">
+<meta property="og:description" content="Dois prompts para colar no Claude Code: ele mede o seu Wi-Fi, acha o que atrapalha e mostra quem está ligado na sua rede.">
+<meta property="og:image" content="https://eusoumatheus.com.br/rede/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/rede/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<title>Wi-Fi mais rápido · presente do Matheus</title>
+<meta name="description" content="Dois prompts para colar no Claude Code: ele mede o seu Wi-Fi, acha o que atrapalha e mostra quem está ligado na sua rede.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Caderno do Matheus: papel quadriculado, caneta roxa, fita, máquina escura. Um tema só: papel é papel.
+   Momento de efeito: o sinal de Wi-Fi desenhado à caneta, e o carimbo SÓ NA SUA REDE batendo. */
+:root {
+  --paper: #f2f1ed;
+  --grid: rgba(44, 40, 78, .085);
+  --grid-major: rgba(44, 40, 78, .15);
+  --ink: #131218;
+  --ink-2: #4b4957;
+  --pen: #6b2fe2;
+  --pen-deep: #3d1a8f;
+  --pen-soft: #b59af6;
+  --machine: #100e17;
+  --machine-2: #1c1928;
+  --on-machine: #f0edfa;
+  --on-machine-2: #a29db8;
+  --tape: rgba(236, 226, 178, .8);
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-hand: "Caveat", "Comic Sans MS", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --f-body: "Archivo", system-ui, -apple-system, sans-serif;
+  --cell: 24px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font-family: var(--f-body); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: var(--pen); color: #fff; }
+:focus-visible { outline: 2px dashed var(--pen); outline-offset: 4px; border-radius: 2px; }
+a { color: inherit; }
+.paper {
+  position: relative; isolation: isolate; overflow-x: clip;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, var(--cell) var(--cell), var(--cell) var(--cell);
+}
+.paper::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  mix-blend-mode: multiply; opacity: .5;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.0065' numOctaves='5' seed='11'/><feDiffuseLighting lighting-color='%23ffffff' surfaceScale='2.4'><feDistantLight azimuth='225' elevation='58'/></feDiffuseLighting></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  background-size: 900px 900px;
+}
+.wrap {
+  position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding-block: 22px 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.hand { font-family: var(--f-hand); font-weight: 500; color: var(--pen); line-height: 1.05; }
+.tape { position: absolute; width: 92px; height: 26px; background: var(--tape); z-index: 4; box-shadow: 0 1px 2px rgba(0,0,0,.08); mix-blend-mode: multiply; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; border: 0;
+  font: 700 17px/1 var(--f-body); text-decoration: none; background: var(--ink); color: var(--paper);
+  padding: 18px 24px; border-radius: 4px; min-height: 54px; transition: background .2s var(--ease), transform .12s var(--ease);
+}
+.btn:hover { background: var(--pen); }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-pen { background: var(--pen); color: #fff; }
+.btn-pen:hover { background: var(--ink); }
+.btn-light { background: var(--on-machine); color: var(--machine); }
+.btn-light:hover { background: var(--pen-soft); }
+.btn-line { background: transparent; color: var(--ink); border: 2px solid var(--ink); padding-block: 16px; }
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.link-hand {
+  display: inline-block; padding-block: 10px; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen);
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-style: wavy;
+}
+.link-hand:hover { color: var(--ink); }
+.write { clip-path: inset(-20% 100% -20% 0); animation: write 1.1s steps(28, end) .3s forwards; }
+@keyframes write { to { clip-path: inset(-20% -2% -20% 0); } }
+h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -.01em; }
+h2 { font-size: clamp(28px, 6.2vw, 52px); line-height: .92; text-wrap: balance; }
+h3 { font-size: 21px; line-height: 1; font-stretch: 112%; }
+section { position: relative; padding-top: 56px; }
+
+/* topo */
+.topo { display: grid; gap: 18px; padding-block: 18px 6px; }
+.t-txt { display: grid; gap: 16px; justify-items: start; }
+.h1 { font-size: clamp(30px, 8.4vw, 56px); line-height: .92; text-wrap: balance; }
+.h1 em { font-style: normal; color: var(--pen); }
+.sub { margin: 0; font-size: 18px; max-width: 34em; color: var(--ink-2); }
+.sub strong { color: var(--ink); }
+.so-trava { margin-top: 4px; }
+/* rede à caneta */
+
+/* recorte do GitHub */
+.duo { display: grid; gap: 34px; padding-top: 44px; align-items: start; }
+.clip { position: relative; background: #fff; padding: 30px 20px 22px; transform: rotate(-1.2deg); box-shadow: 4px 12px 28px rgba(19, 18, 24, .14); display: grid; gap: 12px; }
+.clip .tape.a { top: -12px; left: 14%; transform: rotate(-5deg); }
+.clip .tape.b { top: -10px; right: 12%; transform: rotate(4deg); width: 70px; }
+.repo { display: flex; align-items: center; gap: 10px; font: 700 14px/1.2 var(--f-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.repo svg { width: 24px; height: 24px; flex: none; fill: var(--ink); }
+.js .go .no-js .f3 { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0; margin-top: 6px; border-top: 1.5px dashed rgba(19, 18, 24, .3); }
+.f3 div { padding: 12px 14px 0 0; margin-right: 14px; border-right: 1px dotted rgba(19, 18, 24, .3); font: 400 14px/1.3 var(--f-mono); color: var(--ink-2); }
+.f3 div:last-child { border: 0; margin: 0; padding-right: 0; }
+.f3 b { display: block; font: 700 15px/1.3 var(--f-mono); color: var(--ink); }
+.clip .nota { margin: 4px 0 4px; font-size: 16px; }
+.clip .btn { justify-self: start; }
+
+/* o que você recebe */
+.recebe { display: grid; gap: 14px; }
+.recebe h2 { font-size: clamp(28px, 6vw, 44px); }
+.rec-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.rec-list li { position: relative; padding: 13px 0 13px 40px; border-bottom: 1.5px dashed rgba(19, 18, 24, .28); font-size: 17px; line-height: 1.35; }
+.rec-list li::before { content: "✓"; position: absolute; left: 4px; top: 6px; font: 700 32px/1 var(--f-hand); color: var(--pen); }
+.rec-list b { display: block; font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; margin-bottom: 3px; }
+.rec-list span { color: var(--ink-2); }
+
+/* passos */
+.pass-head { display: grid; gap: 10px; }
+.pass-head p { margin: 0; color: var(--ink-2); max-width: 38em; }
+.passos { display: grid; margin-top: 18px; }
+.passo { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 24px 0; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.passo .n { position: relative; width: 46px; height: 46px; display: grid; place-items: center; font: 900 26px/1 var(--f-display); font-stretch: 125%; color: var(--pen); transform: rotate(-4deg); }
+.passo .n::before { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--pen); border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%; }
+.passo .body { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.passo p { margin: 0; }
+.passo p a, .avisos a, .nota a { color: var(--pen); font-weight: 700; }
+.agentes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.agentes a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; font-weight: 800; text-decoration: none; transition: background .2s, color .2s; }
+.agentes a:hover { background: var(--ink); color: var(--paper); }
+.dl { display: grid; gap: 10px; margin-top: 4px; }
+.dl a { display: grid; gap: 4px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; text-decoration: none; box-shadow: 3px 4px 0 var(--ink); transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.dl a:hover { transform: translate(2px, 2px); box-shadow: 1px 2px 0 var(--ink); }
+.dl a b { font: 800 17px/1.2 var(--f-display); font-stretch: 112%; }
+.dl a small { font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+.dl a code { font: 700 14px/1.2 var(--f-mono); color: var(--pen); overflow-wrap: anywhere; }
+.ou { margin: 6px 0 0; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen); line-height: 1.1; }
+/* comandos (máquina) */
+.cmd { background: var(--machine); border-radius: 4px; overflow: hidden; color: var(--on-machine); }
+.cmd .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 14px; border-bottom: 1px solid rgba(181, 154, 246, .25); color: var(--on-machine-2); font: 500 14px var(--f-mono); }
+.cmd pre { margin: 0; padding: 14px; font: 400 16px/1.5 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.cmd pre::before { content: "$ "; color: var(--pen-soft); }
+.cp { min-height: 44px; min-width: 88px; padding: 0 14px; border: 1.5px solid rgba(181, 154, 246, .5); background: transparent; color: var(--on-machine); font: 700 15px var(--f-body); border-radius: 4px; cursor: pointer; transition: background .15s, color .15s; }
+.cp:hover { background: var(--on-machine); color: var(--machine); }
+.cp.ok { background: var(--pen-soft); color: var(--machine); border-color: var(--pen-soft); }
+.avisos { position: relative; margin-top: 26px; background: #fff; padding: 28px 20px 22px; box-shadow: 4px 10px 26px rgba(19, 18, 24, .12); transform: rotate(.5deg); }
+.avisos .tape { top: -12px; left: 50%; margin-left: -46px; transform: rotate(-3deg); }
+.avisos h3 { font-size: 24px; margin-bottom: 12px; }
+.avisos ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.avisos li { position: relative; padding-left: 26px; color: var(--ink-2); }
+.avisos li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 12px; height: 3px; background: var(--pen); transform: rotate(-8deg); border-radius: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 14px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* a trava */
+.ficha-wrap { padding-top: 8px; }
+.ficha { position: relative; margin-top: 22px; background: #fff; padding: 30px 20px 22px; box-shadow: 4px 12px 30px rgba(19, 18, 24, .16); transform: rotate(-.6deg);
+  border-left: 4px solid var(--pen-soft); }
+.ficha .tape { top: -12px; right: 14%; transform: rotate(5deg); }
+.ficha h2 { font-size: clamp(26px, 6vw, 40px); }
+.ficha .lede { margin: 10px 0 14px; color: var(--ink-2); max-width: 32em; }
+.trava-form { display: grid; gap: 14px; }
+.trava-form label { display: grid; gap: 4px; font: 800 15px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.trava-form input:not([type=checkbox]) { width: 100%; min-height: 52px; padding: 8px 4px; font: 500 19px var(--f-body); color: var(--ink); background: transparent; border: 0; border-bottom: 2.5px solid var(--ink); border-radius: 0; text-transform: none; }
+.trava-form input:not([type=checkbox]):focus { outline: 0; border-color: var(--pen); background: rgba(107, 47, 226, .06); }
+.trava-form .aceite { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-block: 6px; font: 400 16px/1.35 var(--f-body); text-transform: none; font-stretch: 100%; color: var(--ink); }
+.trava-form .aceite input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--pen); }
+.trava-form button { width: 100%; }
+.trava-form button[disabled] { opacity: .7; cursor: progress; }
+.trava-form .mel { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.trava-form .erro { margin: 0; font-weight: 700; color: #a3170f; }
+.trava-form .priv { margin: 0; font-size: 15px; color: var(--ink-2); }
+.trancado { max-height: 190px; overflow: hidden; opacity: .6; user-select: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0, transparent 100%); mask-image: linear-gradient(#000 0, transparent 100%); }
+.liberado .trancado { max-height: none; opacity: 1; user-select: auto; pointer-events: auto; -webkit-mask-image: none; mask-image: none; }
+.liberado .so-trava { display: none; }
+
+/* convite */
+.convite { margin-top: 60px; position: relative; background: var(--machine); color: var(--on-machine); padding: 36px 22px 34px; display: grid; gap: 14px; justify-items: start; border-radius: 4px; overflow: hidden; }
+.convite::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181, 154, 246, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 154, 246, .07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.convite > * { position: relative; }
+.convite .hand { color: var(--pen-soft); font-size: 28px; }
+.convite h2 { font-size: clamp(26px, 5.6vw, 44px); }
+.convite p { margin: 0; color: var(--on-machine-2); max-width: 34em; }
+.convite .sec { color: var(--on-machine); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+footer { padding: 34px 0 44px; font-size: 15px; color: var(--ink-2); }
+footer a { font-weight: 700; }
+
+@media (min-width: 820px) {
+  body { font-size: 18px; }
+  .topo { grid-template-columns: 1.2fr .8fr; align-items: center; gap: 40px; padding-top: 40px; }
+  .duo { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .dl { grid-template-columns: 1fr 1fr; }
+  .convite { padding: 52px 48px; }
+  .passo { grid-template-columns: 64px minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 380px) { .f3 { grid-template-columns: 1fr 1fr; row-gap: 4px; } .f3 div:nth-child(2) { border: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .write { animation: none; clip-path: none; }
+}
+
+
+/* prompt único */
+.cod { background: var(--machine); color: var(--on-machine); border-radius: 4px; box-shadow: 5px 6px 0 var(--pen); position: relative; overflow: hidden; }
+.cod::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181,154,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,154,246,.07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.cod-sc { position: relative; max-height: 480px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.cod-hd { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: var(--machine-2); border-bottom: 1px solid rgba(181,154,246,.25); }
+.cod-hd span { flex: 1 1 100%; font: 500 13px/1 var(--f-mono); color: var(--on-machine-2); }
+.cod-hd .btn { flex: 1 1 130px; }
+.cod-hd .btn-copiar { flex: 2 1 200px; min-height: 52px; font-size: 18px; }
+.btn-sm { min-height: 48px; padding: 12px 20px; font-size: 16px; }
+.cod pre { position: relative; margin: 0; padding: 16px; font: 400 15px/1.55 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.cod.teaser { margin-top: 26px; max-height: 190px; -webkit-mask-image: linear-gradient(#000 20%, transparent 100%); mask-image: linear-gradient(#000 20%, transparent 100%); box-shadow: none; user-select: none; }
+.liberado .cod.teaser { display: none; }
+html:not(.liberado) .trancado > .sec-h, html:not(.liberado) .trancado > .sec-s { display: none; }
+.sec-h { margin-top: 36px; font-size: clamp(26px, 5.6vw, 40px); line-height: .95; margin-bottom: 8px; }
+.sec-s { margin: 0 0 16px; color: var(--ink-2); }
+.mao { margin-top: 32px; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.mao > summary { cursor: pointer; display: flex; align-items: center; min-height: 56px; padding-block: 12px; font: 900 20px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--pen-deep); }
+.mao[open] > summary { color: var(--ink); }
+
+/* crítica de design 22/11: alvos de toque do rodapé ≥ 44px, rótulos ≥ 13px */
+footer a{display:inline-block;padding-block:14px}
+
+.clip .num { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.uno { grid-template-columns: minmax(0, 1fr) !important; max-width: 720px; }
+.fim-txt { display: grid; gap: 14px; align-content: center; }
+.fonte { font: 400 14px/1.35 var(--f-mono); color: var(--ink-2); margin: 0; }
+.cod.sm .cod-sc { max-height: 360px; }
+.cod-hd .cp-sm { flex: 1 1 130px; min-height: 48px; }
+.mao .passos { margin-top: 0; }
+.mao .sec-h { margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) {
+  .js }
+
+
+/* rede */
+html:not(.liberado) .trancado { display: none; }
+.sinal-box { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+@media (min-width: 820px) { .sinal-box { display: grid; justify-items: center; } .sinal { width: min(70%, 230px); } }
+.sinal { width: min(46%, 150px); height: auto; overflow: visible; }
+.sinal path { fill: none; stroke: var(--pen); stroke-width: 11; stroke-linecap: round; }
+.sinal circle { fill: var(--ink); }
+.js .sinal path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js .sinal-box.go path { stroke-dashoffset: 0; transition: stroke-dashoffset .6s var(--ease); transition-delay: calc(var(--d) * 1s); }
+.js .sinal circle { opacity: 0; transform-origin: 100px 168px; transform: scale(.2); }
+.js .sinal-box.go circle { opacity: 1; transform: scale(1); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .1s; }
+.carimbo { position: relative; width: max-content; display: grid; justify-items: center; padding: 6px 12px 5px; border: 3px solid var(--pen); border-radius: 6px; color: var(--pen); transform: rotate(-7deg); background: rgba(255,255,255,.5); }
+.carimbo b { font: 900 19px/1 var(--f-display); font-stretch: 125%; letter-spacing: .04em; text-transform: uppercase; }
+.carimbo small { font: 700 13px/1.2 var(--f-mono); }
+.js .carimbo { opacity: 0; transform: rotate(-7deg) scale(1.6); }
+.js .sinal-box.go .carimbo { opacity: 1; transform: rotate(-7deg) scale(1); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1) 1.5s, opacity .1s linear 1.5s; }
+.print { margin: 0; justify-self: center; width: 100%; max-width: 460px; }
+.print .clip { padding: 26px 14px 14px; }
+.print img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.print figcaption { font: 400 14px/1.35 var(--f-mono); color: var(--ink-2); }
+.cod-t { display: block; font: 900 15px/1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--on-machine); }
+.sec-h + .sec-s + .cod, .cod + .sec-h { margin-top: 12px; }
+.dois { display: grid; gap: 10px; margin-top: 6px; }
+.dois .item { display: grid; gap: 2px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 3px 4px 0 var(--ink); }
+.dois .item b { font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.dois .item span { color: var(--ink-2); font-size: 16px; }
+@media (min-width: 820px) { .dois { grid-template-columns: 1fr 1fr; } .topo { grid-template-columns: 1.3fr .7fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .sinal path { stroke-dashoffset: 0; transition: none; }
+  .js .sinal circle, .js .carimbo { opacity: 1; transform: none; transition: none; }
+  .js .carimbo { transform: rotate(-7deg); }
+}
+</style>
+<noscript><style>.trancado{max-height:none;opacity:1;-webkit-mask-image:none;mask-image:none;pointer-events:auto;user-select:auto}.so-trava{display:none}</style></noscript>
+<script>document.documentElement.classList.add('js')</script>
+<body>
+<!-- MENU DO SITE (site/_comum/menu.html): o montar_site.py põe no topo de todas as páginas. Mudou aqui, muda em todas. -->
+<style>
+.sitemenu{position:relative;z-index:60;background:#f2f1ed;border-bottom:2px solid #131218;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.sitemenu *{box-sizing:border-box;margin:0;padding:0}
+.sitemenu .sm-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.sitemenu a{color:#131218;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.sitemenu .sm-logo{font:900 17px/1 "Archivo",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.sitemenu ul{list-style:none;display:flex;gap:4px;align-items:center}
+.sitemenu li a{font:800 14px/1 "Archivo",system-ui,sans-serif;font-stretch:112%;text-transform:uppercase;padding:0 10px;border-radius:3px;white-space:nowrap;transition:background .15s,color .15s}
+.sitemenu li a:hover{background:rgba(107,47,226,.1);color:#6b2fe2}
+.sitemenu li a[aria-current="page"]{background:#6b2fe2;color:#fff}
+.sitemenu li a.sm-free{color:#6b2fe2}
+.sitemenu li a.sm-free[aria-current="page"]{color:#fff}
+.sitemenu a:focus-visible{outline:2px dashed #6b2fe2;outline-offset:2px}
+@media (max-width:420px){.sitemenu .sm-logo{font-size:15px;font-stretch:112%}.sitemenu li a{font-size:13px;padding:0 7px;font-stretch:100%}.sitemenu ul{gap:0}}
+@media (max-width:350px){.sitemenu .sm-logo{display:none}.sitemenu .sm-in{justify-content:center}}
+</style>
+<nav class="sitemenu" aria-label="Menu do site">
+  <div class="sm-in">
+    <a class="sm-logo" href="/">Matheus</a>
+    <ul>
+      <li><a href="/#oferta" data-porta="sob-medida">Sob medida</a></li>
+      <li><a class="sm-free" href="/gratis/" data-porta="gratis" aria-current="page">Grátis</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="paper">
+<div class="wrap">
+
+<header class="topo" id="topo">
+  <div class="t-txt">
+    <span class="hand write" style="font-size:30px">presente da palavra REDE</span>
+    <h1 class="h1">Seu Wi-Fi mais rápido, <em>com o Claude Code</em></h1>
+    <p class="sub">Dois prompts. O primeiro mede a sua internet, acha o que atrapalha e corrige <strong>só com o seu sim</strong>. O segundo mostra quem está ligado no seu Wi-Fi e ajuda a barrar quem não é seu.</p>
+    <a class="btn btn-pen so-trava" href="#trava" id="go-prompt">Liberar os prompts ↓</a>
+  </div>
+  <div class="sinal-box" id="sinal-box">
+    <svg class="sinal" id="sinal" viewBox="0 0 200 180" role="img" aria-label="Sinal de Wi-Fi desenhado à caneta">
+      <path pathLength="1" style="--d:.5" d="M12 70 C60 22 140 22 188 70"/>
+      <path pathLength="1" style="--d:.3" d="M42 102 C75 72 125 72 158 102"/>
+      <path pathLength="1" style="--d:.1" d="M72 134 C90 118 110 118 128 134"/>
+      <circle cx="100" cy="168" r="10"/>
+    </svg>
+    <span class="carimbo" aria-hidden="true"><b>Só na sua rede</b><small>com o seu sim, um por um</small></span>
+  </div>
+</header>
+
+<section class="abre" style="padding-top:8px">
+  <div class="cod teaser" aria-hidden="true">
+    <div class="cod-hd"><span>prompt-wifi-mais-rapido.txt</span></div>
+    <pre>Quero deixar o Wi-Fi da minha casa mais rápido. Esta é a minha rede e este computador é meu. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos.
+
+1. Descubra se este computador é Mac ou Windows. Não instale nada.
+2. Meça a internet agora. No Mac, rode networkQuality. No Windows, baixe um arquivo de teste de https://speed.cloudflare.com/__down?bytes=25000000 pelo PowerShell, cronometre e calcule a velocidade, e rode um ping para 1.1.1.1. Anote os números: é o "antes".</pre>
+  </div>
+
+  <div class="ficha-wrap" data-trava-caixa>
+    <div class="ficha" id="ficha">
+      <span class="tape"></span>
+      <h2>Libere os prompts</h2>
+      <p class="lede">Os dois prompts inteiros e os avisos de segurança. Preencha a ficha e abre aqui mesmo.</p>
+      <form class="trava-form" id="trava" novalidate>
+        <label>Seu nome <input name="nome" autocomplete="given-name" required></label>
+        <label>WhatsApp com DDD <input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" required></label>
+        <label>E-mail <input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+        <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="mel">
+        <label class="aceite"><input type="checkbox" name="aceite" required> Aceito receber mensagens do Matheus no WhatsApp e no e-mail.</label>
+        <button class="btn btn-pen" type="submit">Liberar o material</button>
+        <p class="erro" role="alert" hidden></p>
+        <p class="priv">Seus dados ficam só com o Matheus. Para sair da lista, é só pedir.</p>
+      </form>
+    </div>
+  </div>
+
+</section>
+
+
+<div class="duo uno">
+  <div class="recebe">
+    <span class="hand" style="font-size:28px">o que você recebe</span>
+    <h2>Dois prompts, é só colar</h2>
+    <ul class="rec-list">
+      <li><b>Wi-Fi mais rápido</b><span>O Claude mede a internet, vê o canal e o sinal, vê quem gasta a sua rede e entra no roteador para achar o que atrapalha.</span></li>
+      <li><b>Quem está no meu Wi-Fi</b><span>A lista de tudo que está ligado na sua rede. Você diz quais são seus e ele avisa dos outros.</span></li>
+      <li><b>Nada muda sem o seu sim</b><span>Ele explica cada correção em português simples, anota como desfazer e só aplica depois que você disser sim.</span></li>
+      <li><b>O antes e o depois</b><span>No fim ele mede de novo e mostra os números lado a lado.</span></li>
+    </ul>
+  </div>
+</div>
+
+<section id="passos">
+  <div class="pass-head">
+    <span class="hand" style="font-size:28px">é só copiar e colar</span>
+    <h2>3 passos</h2>
+  </div>
+  <div class="passos">
+    <div class="passo"><span class="n">1</span>
+      <div class="body">
+        <h3>Abra o Claude Code</h3>
+        <p>No computador que está ligado no Wi-Fi. Se ainda não tem, instale pelo site oficial e entre com a sua conta.</p>
+        <div><a class="btn btn-line" href="https://claude.com/product/claude-code" target="_blank" rel="noopener">Baixar o Claude Code</a></div>
+      </div></div>
+    <div class="passo"><span class="n">2</span>
+      <div class="body">
+        <h3>Cole um prompt e deixe ele trabalhar</h3>
+        <p>Quando o Claude pedir licença para rodar um comando, leia e aceite. Ele vai parar e pedir a senha que está no adesivo do roteador.</p>
+        <div><a class="btn btn-pen so-trava" href="#trava">Liberar os prompts ↓</a></div>
+      </div></div>
+    <div class="passo"><span class="n">3</span>
+      <div class="body">
+        <h3>Diga sim só ao que você quiser</h3>
+        <p>Ele lista as correções e pergunta uma por uma. No fim, você vê o antes e o depois.</p>
+      </div></div>
+  </div>
+
+  <div class="trancado" data-trava inert>
+    <h2 class="sec-h">Prompt 1: Wi-Fi mais rápido</h2>
+    <p class="sec-s">Cole numa conversa nova do Claude Code. Ele mede, olha a sua rede e para para pedir a senha do adesivo do roteador.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-wifi-mais-rapido.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p1">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-rede-velocidade.txt" download="prompt-wifi-mais-rapido.txt">Baixar .txt</a></div>
+<pre id="p1">Quero deixar o Wi-Fi da minha casa mais rápido. Esta é a minha rede e este computador é meu. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos.
+
+1. Descubra se este computador é Mac ou Windows. Não instale nada.
+2. Meça a internet agora. No Mac, rode networkQuality. No Windows, baixe um arquivo de teste de https://speed.cloudflare.com/__down?bytes=25000000 pelo PowerShell, cronometre e calcule a velocidade, e rode um ping para 1.1.1.1. Anote os números: é o "antes".
+3. Olhe o Wi-Fi. No Mac, use system_profiler SPAirPortDataType. No Windows, use netsh wlan show interfaces e netsh wlan show networks mode=bssid. Me diga o canal, a banda (2,4 ou 5 GHz) e a força do sinal da minha rede, e quantas redes de vizinhos estão no mesmo canal.
+4. Veja quais programas estão usando a internet agora (no Mac, nettop; no Windows, Get-NetTCPConnection com o nome do processo). Me mostre os 5 que mais usam.
+5. Descubra o endereço do meu roteador (no Mac, route -n get default; no Windows, ipconfig, o "Gateway Padrão").
+6. Agora PARE e me peça o usuário e a senha que estão no adesivo do roteador. Não continue enquanto eu não responder. Use a senha só para entrar na página do roteador, nunca a escreva em arquivo e nunca a repita na tela. Se você tiver acesso a um navegador, entre pela página do roteador. Se não tiver, ou se não conseguir entrar, não insista: me guie clique por clique para eu mesmo entrar e me contar o que aparece.
+7. Dentro do roteador, olhe as configurações do Wi-Fi: canal, largura do canal, banda, atualização do software e qualquer coisa que esteja atrapalhando.
+8. Me entregue a lista de correções numa tabela simples: o que é, por que ajuda e se tem risco. Não mude NADA ainda.
+9. Depois, proponha as correções uma por uma. Só aplique uma depois de eu escrever "sim" para ela, e antes de aplicar me diga como desfazer. Se uma mudança puder derrubar a internet por 1 ou 2 minutos, me avise antes. Se eu disser "não", pule e siga.
+10. No fim, meça de novo do mesmo jeito do passo 2 e me mostre o antes e o depois lado a lado, com os números. Se não melhorou, diga isso com honestidade. Não prometa quanto vai melhorar.
+
+Regras: mexa só na minha rede, nunca em rede de outra pessoa. Nunca invente número: se um comando falhar, diga que falhou. Nunca guarde a senha.</pre>
+      </div>
+    </div>
+
+    <h2 class="sec-h">Prompt 2: Quem está no meu Wi-Fi</h2>
+    <p class="sec-s">Cole em outra conversa. Ele lista os aparelhos, você diz quais são seus e ele avisa dos outros.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-quem-esta-no-meu-wifi.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p2">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-rede-aparelhos.txt" download="prompt-quem-esta-no-meu-wifi.txt">Baixar .txt</a></div>
+<pre id="p2">Quero saber quem está ligado no meu Wi-Fi e bloquear quem não deveria estar. Esta é a minha rede e este computador é meu. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos.
+
+1. Descubra se este computador é Mac ou Windows. Não instale nada.
+2. Liste os aparelhos que estão na minha rede agora. Descubra o meu endereço e o do roteador, mande um ping para todos os endereços da rede (para a lista encher) e depois leia a tabela com arp -a. Para cada aparelho, mostre: endereço (IP), endereço físico (MAC), o fabricante pelo começo do MAC quando você souber e o nome quando houver.
+3. Atenção: celulares modernos usam um MAC "privado" que muda (o segundo caractere do MAC é 2, 6, A ou E). Nesse caso, escreva "provavelmente um celular com endereço privado" e não trate isso como suspeito só por causa disso.
+4. Me mostre a lista numerada e pergunte quais eu reconheço. Se o MAC privado atrapalhar, me ensine a conferir no celular (em Ajustes, Wi-Fi, o "i" ao lado da minha rede, "Endereço Wi-Fi") ou sugira desligar o Wi-Fi de um aparelho por vez e rodar a lista de novo para ver quem sumiu. Espere a minha resposta. Marque como "desconhecido" os que eu não reconhecer.
+5. Se eu quiser uma lista mais completa e com os nomes certos, peça o usuário e a senha que estão no adesivo do roteador e PARE até eu responder. Use a senha só para entrar na página do roteador, nunca a escreva em arquivo e nunca a repita na tela. Entre na página do roteador (use o navegador, se tiver) e olhe a lista de aparelhos conectados. Se não tiver navegador ou não conseguir entrar, não insista: me guie clique por clique para eu mesmo abrir a lista e te contar o que aparece.
+6. Me avise quais são os desconhecidos e o que cada um provavelmente é, sem inventar. Se não souber, diga que não sabe.
+7. Explique as duas formas de tirar um aparelho: bloquear aquele aparelho no roteador, ou trocar a senha do Wi-Fi. A troca de senha é a que garante, porque o MAC pode ser disfarçado, mas todos os meus aparelhos vão precisar entrar de novo com a senha nova.
+8. Só bloqueie ou troque a senha se eu escrever "sim" para aquele passo, um por vez. Antes de aplicar, me diga como desfazer. Se a mudança puder derrubar a internet por 1 ou 2 minutos, me avise antes.
+9. No fim, mostre a lista final de aparelhos e o que foi feito.
+
+Regras: mexa só na minha rede, nunca em rede de outra pessoa. Nunca invente nome de aparelho ou fabricante: se não sabe, diga. Nunca guarde a senha.</pre>
+      </div>
+    </div>
+
+    <div class="avisos">
+      <span class="tape"></span>
+      <h3>Leia antes de usar</h3>
+      <ul>
+        <li>Use só na sua rede, a da sua casa ou a da sua empresa, com computador seu. Nunca na rede de outra pessoa.</li>
+        <li>Não tem número garantido. O Wi-Fi pode ficar mais rápido, mas depende da sua casa, do seu roteador e do seu plano. No fim o Claude mede de novo e você vê o que mudou de verdade.</li>
+        <li>Mexer no roteador pode derrubar a internet por 1 ou 2 minutos. O Claude avisa antes e anota como voltar atrás.</li>
+        <li>Nada é mudado sem o seu sim. Se tiver dúvida, escreva “não” e ele pula.</li>
+        <li>A senha do adesivo serve só para entrar no roteador. O que você escreve fica na conversa, então se preferir, entre você mesmo na página do roteador e peça para o Claude guiar clique por clique.</li>
+        <li>Roteador de operadora às vezes esconde algumas opções. Nesse caso o Claude te diz o que dá para fazer e o que só a operadora faz.</li>
+        <li>Celular novo usa um endereço que muda para proteger a sua privacidade. Por isso um aparelho sem nome na lista nem sempre é intruso. O Claude te ajuda a conferir.</li>
+        <li>A troca de senha do Wi-Fi é a forma que garante. Depois dela, todos os seus aparelhos precisam entrar de novo com a senha nova.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="duo fim" style="padding-top:56px">
+  <figure class="print">
+    <div class="clip">
+      <span class="tape a"></span><span class="tape b"></span>
+      <span class="hand" style="font-size:26px">o teste que o Claude roda</span>
+      <img src="midia/networkquality.jpg" width="1020" height="610" loading="lazy" alt="Terminal do Mac mostrando o resultado do comando networkQuality: velocidade de envio, de download e a resposta da rede">
+      <figcaption>networkQuality, do vídeo, no meu Mac. O seu resultado vai ser outro.</figcaption>
+    </div>
+  </figure>
+  <div class="fim-txt">
+    <span class="hand" style="font-size:28px">por que funciona</span>
+    <h2>Ele olha tudo de uma vez</h2>
+    <p class="sub">Velocidade, canal, redes dos vizinhos, programas que gastam internet e as configurações do roteador. Você levaria uma tarde para ver isso. O Claude lista e você só diz sim.</p>
+  </div>
+</div>
+
+<aside class="convite">
+  <span class="hand">se quiser pronto</span>
+  <h2>Quer a IA resolvendo coisa assim na sua empresa?</h2>
+  <p>Eu monto sistemas de IA sob medida que fazem o trabalho sozinhos, com você aprovando o que importa.</p>
+  <a class="btn btn-light" href="https://eusoumatheus.com.br/#oferta">Ver o sob medida</a>
+  <a class="sec" href="https://eusoumatheus.com.br/gratis/">ou os outros materiais grátis</a>
+</aside>
+
+<footer>Feito por Matheus · <a href="https://www.instagram.com/eusoumathheus/" target="_blank" rel="noopener">@eusoumathheus</a> · <a href="https://eusoumatheus.com.br/">eusoumatheus.com.br</a></footer>
+</div>
+</div>
+
+<script>
+(function () {
+  var d = document;
+  function visivel(el, fn) {
+    if (!el) return;
+    if (!('IntersectionObserver' in window)) return fn();
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: .3 });
+    io.observe(el);
+  }
+  var sb = d.getElementById('sinal-box');
+  visivel(sb, function () { sb.classList.add('go'); });
+  function copiar(txt) {
+    function fb() { var a = d.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; d.body.appendChild(a); a.select(); try { d.execCommand('copy'); } catch (e) {} d.body.removeChild(a); }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).catch(fb);
+    fb();
+  }
+  d.querySelectorAll('[data-copy-from]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      copiar(d.getElementById(b.getAttribute('data-copy-from')).textContent.trim());
+      var o = b.getAttribute('data-o') || b.textContent; b.setAttribute('data-o', o);
+      b.textContent = 'Copiado'; clearTimeout(b._t);
+      b._t = setTimeout(function () { b.textContent = o; }, 1600);
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var PAGINA = 'rede';
+  var URL = 'https://script.google.com/macros/s/AKfycbwEmfsRfxQWtBnSJgEFPuI3vzzz0esUcQ9yq86pO-PZbxWlcSdCojR3XPnDUmdf4iy5/exec';
+  var CHAVE = 'liberado-' + PAGINA;
+  function libera(rolar) {
+    document.documentElement.classList.add('liberado');
+    document.querySelectorAll('[data-trava]').forEach(function (el) { el.classList.remove('trancado'); el.removeAttribute('inert'); });
+    var f = document.getElementById('trava'); if (f) f.closest('[data-trava-caixa]').hidden = true;
+    if (rolar) { var a = document.querySelector('[data-trava]'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+  try { if (localStorage.getItem(CHAVE)) libera(false); } catch (e) {}
+  var f = document.getElementById('trava'); if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var d = new FormData(f), erro = f.querySelector('.erro');
+    var tel = String(d.get('whatsapp') || '').replace(/\D/g, ''), mail = String(d.get('email') || '').trim();
+    var msg = !String(d.get('nome') || '').trim() ? 'Escreve o seu nome.'
+      : tel.length < 10 ? 'Confere o WhatsApp com DDD.'
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'Confere o e-mail.'
+      : !d.get('aceite') ? 'Marca o aceite para liberar.' : '';
+    if (msg) { erro.textContent = msg; erro.hidden = false; return; }
+    erro.hidden = true;
+    var corpo = new URLSearchParams({ pagina: PAGINA, nome: d.get('nome'), whatsapp: tel, email: mail, aceite: 'sim',
+      site: d.get('site') || '', origem: location.search.slice(0, 200) + ' ' + document.referrer.slice(0, 100) });
+    var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Liberando…';
+    var fim = function () { try { localStorage.setItem(CHAVE, '1'); } catch (e) {} libera(true); };
+    if (URL.indexOf('http') !== 0) { fim(); return; }
+    fetch(URL, { method: 'POST', mode: 'no-cors', body: corpo }).then(fim, fim);
+  });
+})();
+</script>
+<script>
+/* depois de liberar, o botão do topo leva ao prompt (a ficha some) */
+(function(){function aponta(){var g=document.getElementById('go-prompt'),t=document.querySelector('[data-trava]');if(!g||!t)return;t.id=t.id||'material';g.textContent='Ir para os prompts ↓';g.href='#'+t.id;}
+try{if(localStorage.getItem('liberado-rede'))aponta();}catch(e){}
+var f=document.getElementById('trava');if(f)f.addEventListener('submit',function(){setTimeout(function(){if(document.documentElement.classList.contains('liberado'))aponta();},50);});})();
+</script>

@@ -1,0 +1,14 @@
+Quero deixar o Wi-Fi da minha casa mais rápido. Esta é a minha rede e este computador é meu. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos.
+
+1. Descubra se este computador é Mac ou Windows. Não instale nada.
+2. Meça a internet agora. No Mac, rode networkQuality. No Windows, baixe um arquivo de teste de https://speed.cloudflare.com/__down?bytes=25000000 pelo PowerShell, cronometre e calcule a velocidade, e rode um ping para 1.1.1.1. Anote os números: é o "antes".
+3. Olhe o Wi-Fi. No Mac, use system_profiler SPAirPortDataType. No Windows, use netsh wlan show interfaces e netsh wlan show networks mode=bssid. Me diga o canal, a banda (2,4 ou 5 GHz) e a força do sinal da minha rede, e quantas redes de vizinhos estão no mesmo canal.
+4. Veja quais programas estão usando a internet agora (no Mac, nettop; no Windows, Get-NetTCPConnection com o nome do processo). Me mostre os 5 que mais usam.
+5. Descubra o endereço do meu roteador (no Mac, route -n get default; no Windows, ipconfig, o "Gateway Padrão").
+6. Agora PARE e me peça o usuário e a senha que estão no adesivo do roteador. Não continue enquanto eu não responder. Use a senha só para entrar na página do roteador, nunca a escreva em arquivo e nunca a repita na tela. Se você tiver acesso a um navegador, entre pela página do roteador. Se não tiver, ou se não conseguir entrar, não insista: me guie clique por clique para eu mesmo entrar e me contar o que aparece.
+7. Dentro do roteador, olhe as configurações do Wi-Fi: canal, largura do canal, banda, atualização do software e qualquer coisa que esteja atrapalhando.
+8. Me entregue a lista de correções numa tabela simples: o que é, por que ajuda e se tem risco. Não mude NADA ainda.
+9. Depois, proponha as correções uma por uma. Só aplique uma depois de eu escrever "sim" para ela, e antes de aplicar me diga como desfazer. Se uma mudança puder derrubar a internet por 1 ou 2 minutos, me avise antes. Se eu disser "não", pule e siga.
+10. No fim, meça de novo do mesmo jeito do passo 2 e me mostre o antes e o depois lado a lado, com os números. Se não melhorou, diga isso com honestidade. Não prometa quanto vai melhorar.
+
+Regras: mexa só na minha rede, nunca em rede de outra pessoa. Nunca invente número: se um comando falhar, diga que falhou. Nunca guarde a senha.

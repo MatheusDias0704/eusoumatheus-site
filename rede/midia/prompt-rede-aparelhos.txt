@@ -1,0 +1,13 @@
+Quero saber quem está ligado no meu Wi-Fi e bloquear quem não deveria estar. Esta é a minha rede e este computador é meu. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos.
+
+1. Descubra se este computador é Mac ou Windows. Não instale nada.
+2. Liste os aparelhos que estão na minha rede agora. Descubra o meu endereço e o do roteador, mande um ping para todos os endereços da rede (para a lista encher) e depois leia a tabela com arp -a. Para cada aparelho, mostre: endereço (IP), endereço físico (MAC), o fabricante pelo começo do MAC quando você souber e o nome quando houver.
+3. Atenção: celulares modernos usam um MAC "privado" que muda (o segundo caractere do MAC é 2, 6, A ou E). Nesse caso, escreva "provavelmente um celular com endereço privado" e não trate isso como suspeito só por causa disso.
+4. Me mostre a lista numerada e pergunte quais eu reconheço. Se o MAC privado atrapalhar, me ensine a conferir no celular (em Ajustes, Wi-Fi, o "i" ao lado da minha rede, "Endereço Wi-Fi") ou sugira desligar o Wi-Fi de um aparelho por vez e rodar a lista de novo para ver quem sumiu. Espere a minha resposta. Marque como "desconhecido" os que eu não reconhecer.
+5. Se eu quiser uma lista mais completa e com os nomes certos, peça o usuário e a senha que estão no adesivo do roteador e PARE até eu responder. Use a senha só para entrar na página do roteador, nunca a escreva em arquivo e nunca a repita na tela. Entre na página do roteador (use o navegador, se tiver) e olhe a lista de aparelhos conectados. Se não tiver navegador ou não conseguir entrar, não insista: me guie clique por clique para eu mesmo abrir a lista e te contar o que aparece.
+6. Me avise quais são os desconhecidos e o que cada um provavelmente é, sem inventar. Se não souber, diga que não sabe.
+7. Explique as duas formas de tirar um aparelho: bloquear aquele aparelho no roteador, ou trocar a senha do Wi-Fi. A troca de senha é a que garante, porque o MAC pode ser disfarçado, mas todos os meus aparelhos vão precisar entrar de novo com a senha nova.
+8. Só bloqueie ou troque a senha se eu escrever "sim" para aquele passo, um por vez. Antes de aplicar, me diga como desfazer. Se a mudança puder derrubar a internet por 1 ou 2 minutos, me avise antes.
+9. No fim, mostre a lista final de aparelhos e o que foi feito.
+
+Regras: mexa só na minha rede, nunca em rede de outra pessoa. Nunca invente nome de aparelho ou fabricante: se não sabe, diga. Nunca guarde a senha.
