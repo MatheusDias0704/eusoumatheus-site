@@ -1,0 +1,8 @@
+Use o conector da Adobe para transformar um vídeo horizontal em vídeo vertical para Reels e Shorts. Fale em português simples.
+
+1. Se eu ainda não anexei o vídeo, peça para eu anexar e espere. Se o arquivo for grande demais para o conector, me diga e pare.
+2. Reformate para vertical (1080 x 1920), cuidando para a pessoa ou o assunto principal continuar no quadro.
+3. Me mostre o resultado e me diga se alguma parte importante foi cortada.
+4. Entregue o vídeo com o link para baixar.
+
+Regras: não mude o conteúdo do vídeo. Se algum passo não for possível, diga qual foi e não invente resultado.

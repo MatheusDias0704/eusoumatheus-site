@@ -1,0 +1,12 @@
+Quero usar o conector da Adobe (Adobe for creativity) aqui no Claude para montar um kit de post pronto para as minhas redes. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos. Faça uma pergunta por vez e espere a minha resposta.
+
+1. Primeiro confira se o conector da Adobe está ligado nesta conversa. Se não estiver, me diga em uma frase como ligar (na página do conector, o botão "Add to Claude") e pare até eu avisar que liguei. Se ele pedir para eu entrar na minha conta Adobe, me avise e espere.
+2. Me pergunte, uma coisa por vez: (a) o que eu vendo ou divulgo; (b) a mensagem do post em uma frase, por exemplo "Promoção de sábado"; (c) se eu tenho uma foto para usar. Se tiver, peça para eu anexar a foto na conversa.
+3. Na foto: tire o fundo e me mostre. Se a borda ficar com falha, tente de novo ou me diga o que não deu. Depois ajuste só a luz e a cor que precisarem de ajuste, sem exagerar, e me mostre antes e depois.
+4. Me pergunte a cor do fundo ou sugira 3 opções que combinem com a foto, e coloque a foto sobre ela.
+5. Monte o post com um modelo do Adobe Express: procure modelos de post para redes sociais, mostre as opções aqui no chat e, quando eu escolher, troque o texto pela minha mensagem, troque a imagem pela minha foto e ajuste as cores.
+6. Gere o mesmo post em 3 tamanhos: Feed (1080 x 1350), Stories (1080 x 1920) e capa de YouTube (1280 x 720). Mantenha texto e foto longe das bordas, sem cortar nada importante.
+7. Se der, anime o post de Stories com um movimento simples.
+8. Me entregue os arquivos com o link para baixar e uma frase dizendo o que foi feito em cada um.
+
+Regras: use só as ferramentas do conector da Adobe. Se um passo não for possível (limite de uso, falta de login, ferramenta que não existe), diga qual foi e siga com o resto. Nunca diga que fez o que não fez. Não publique nada em lugar nenhum e não compartilhe link com ninguém sem eu pedir.

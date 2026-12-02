@@ -1,0 +1,8 @@
+Use o conector da Adobe para tirar o fundo da foto do meu produto. Fale em português simples.
+
+1. Se eu ainda não anexei a foto, peça para eu anexar e espere.
+2. Tire o fundo e me mostre o resultado. Se a borda ficar com falha, tente de novo ou me diga o que não deu.
+3. Me pergunte qual fundo eu quero: branco liso, uma cor ou transparente. Aplique e me mostre.
+4. Entregue o arquivo com o link para baixar.
+
+Regras: não mude o produto (forma, cor, texto da embalagem). Se algum passo não for possível, diga qual foi e não invente resultado.

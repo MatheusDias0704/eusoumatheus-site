@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="A Adobe dentro do Claude, de presente">
+<meta property="og:description" content="Um prompt que faz um kit de post com o conector da Adobe no Claude, mais 5 prompts curtos para design e social media.">
+<meta property="og:image" content="https://eusoumatheus.com.br/adobe/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/adobe/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<title>Adobe dentro do Claude · presente do Matheus</title>
+<meta name="description" content="Um prompt para colar no Claude e fazer um kit de post com o conector da Adobe, mais 5 prompts curtos para design e social media.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Caderno do Matheus: papel quadriculado, caneta roxa, fita, máquina escura. Um tema só: papel é papel.
+   Momento de efeito: a foto com marcas de recorte desenhada à caneta, e o carimbo VOCÊ DESCREVE batendo. */
+:root {
+  --paper: #f2f1ed;
+  --grid: rgba(44, 40, 78, .085);
+  --grid-major: rgba(44, 40, 78, .15);
+  --ink: #131218;
+  --ink-2: #4b4957;
+  --pen: #6b2fe2;
+  --pen-deep: #3d1a8f;
+  --pen-soft: #b59af6;
+  --machine: #100e17;
+  --machine-2: #1c1928;
+  --on-machine: #f0edfa;
+  --on-machine-2: #a29db8;
+  --tape: rgba(236, 226, 178, .8);
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-hand: "Caveat", "Comic Sans MS", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --f-body: "Archivo", system-ui, -apple-system, sans-serif;
+  --cell: 24px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font-family: var(--f-body); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: var(--pen); color: #fff; }
+:focus-visible { outline: 2px dashed var(--pen); outline-offset: 4px; border-radius: 2px; }
+a { color: inherit; }
+.paper {
+  position: relative; isolation: isolate; overflow-x: clip;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, var(--cell) var(--cell), var(--cell) var(--cell);
+}
+.paper::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  mix-blend-mode: multiply; opacity: .5;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.0065' numOctaves='5' seed='11'/><feDiffuseLighting lighting-color='%23ffffff' surfaceScale='2.4'><feDistantLight azimuth='225' elevation='58'/></feDiffuseLighting></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  background-size: 900px 900px;
+}
+.wrap {
+  position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding-block: 22px 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.hand { font-family: var(--f-hand); font-weight: 500; color: var(--pen); line-height: 1.05; }
+.tape { position: absolute; width: 92px; height: 26px; background: var(--tape); z-index: 4; box-shadow: 0 1px 2px rgba(0,0,0,.08); mix-blend-mode: multiply; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; border: 0;
+  font: 700 17px/1 var(--f-body); text-decoration: none; background: var(--ink); color: var(--paper);
+  padding: 18px 24px; border-radius: 4px; min-height: 54px; transition: background .2s var(--ease), transform .12s var(--ease);
+}
+.btn:hover { background: var(--pen); }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-pen { background: var(--pen); color: #fff; }
+.btn-pen:hover { background: var(--ink); }
+.btn-light { background: var(--on-machine); color: var(--machine); }
+.btn-light:hover { background: var(--pen-soft); }
+.btn-line { background: transparent; color: var(--ink); border: 2px solid var(--ink); padding-block: 16px; }
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.link-hand {
+  display: inline-block; padding-block: 10px; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen);
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-style: wavy;
+}
+.link-hand:hover { color: var(--ink); }
+.write { clip-path: inset(-20% 100% -20% 0); animation: write 1.1s steps(28, end) .3s forwards; }
+@keyframes write { to { clip-path: inset(-20% -2% -20% 0); } }
+h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -.01em; }
+h2 { font-size: clamp(28px, 6.2vw, 52px); line-height: .92; text-wrap: balance; }
+h3 { font-size: 21px; line-height: 1; font-stretch: 112%; }
+section { position: relative; padding-top: 56px; }
+
+/* topo */
+.topo { display: grid; gap: 18px; padding-block: 18px 6px; }
+.t-txt { display: grid; gap: 16px; justify-items: start; }
+.h1 { font-size: clamp(30px, 8.4vw, 56px); line-height: .92; text-wrap: balance; }
+.h1 em { font-style: normal; color: var(--pen); }
+.sub { margin: 0; font-size: 18px; max-width: 34em; color: var(--ink-2); }
+.sub strong { color: var(--ink); }
+.so-trava { margin-top: 4px; }
+/* rede à caneta */
+
+/* recorte do GitHub */
+.duo { display: grid; gap: 34px; padding-top: 44px; align-items: start; }
+.clip { position: relative; background: #fff; padding: 30px 20px 22px; transform: rotate(-1.2deg); box-shadow: 4px 12px 28px rgba(19, 18, 24, .14); display: grid; gap: 12px; }
+.clip .tape.a { top: -12px; left: 14%; transform: rotate(-5deg); }
+.clip .tape.b { top: -10px; right: 12%; transform: rotate(4deg); width: 70px; }
+.repo { display: flex; align-items: center; gap: 10px; font: 700 14px/1.2 var(--f-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.repo svg { width: 24px; height: 24px; flex: none; fill: var(--ink); }
+.js .go .no-js .f3 { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0; margin-top: 6px; border-top: 1.5px dashed rgba(19, 18, 24, .3); }
+.f3 div { padding: 12px 14px 0 0; margin-right: 14px; border-right: 1px dotted rgba(19, 18, 24, .3); font: 400 14px/1.3 var(--f-mono); color: var(--ink-2); }
+.f3 div:last-child { border: 0; margin: 0; padding-right: 0; }
+.f3 b { display: block; font: 700 15px/1.3 var(--f-mono); color: var(--ink); }
+.clip .nota { margin: 4px 0 4px; font-size: 16px; }
+.clip .btn { justify-self: start; }
+
+/* o que você recebe */
+.recebe { display: grid; gap: 14px; }
+.recebe h2 { font-size: clamp(28px, 6vw, 44px); }
+.rec-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.rec-list li { position: relative; padding: 13px 0 13px 40px; border-bottom: 1.5px dashed rgba(19, 18, 24, .28); font-size: 17px; line-height: 1.35; }
+.rec-list li::before { content: "✓"; position: absolute; left: 4px; top: 6px; font: 700 32px/1 var(--f-hand); color: var(--pen); }
+.rec-list b { display: block; font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; margin-bottom: 3px; }
+.rec-list span { color: var(--ink-2); }
+
+/* passos */
+.pass-head { display: grid; gap: 10px; }
+.pass-head p { margin: 0; color: var(--ink-2); max-width: 38em; }
+.passos { display: grid; margin-top: 18px; }
+.passo { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 24px 0; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.passo .n { position: relative; width: 46px; height: 46px; display: grid; place-items: center; font: 900 26px/1 var(--f-display); font-stretch: 125%; color: var(--pen); transform: rotate(-4deg); }
+.passo .n::before { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--pen); border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%; }
+.passo .body { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.passo p { margin: 0; }
+.passo p a, .avisos a, .nota a { color: var(--pen); font-weight: 700; }
+.agentes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.agentes a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; font-weight: 800; text-decoration: none; transition: background .2s, color .2s; }
+.agentes a:hover { background: var(--ink); color: var(--paper); }
+.dl { display: grid; gap: 10px; margin-top: 4px; }
+.dl a { display: grid; gap: 4px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; text-decoration: none; box-shadow: 3px 4px 0 var(--ink); transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.dl a:hover { transform: translate(2px, 2px); box-shadow: 1px 2px 0 var(--ink); }
+.dl a b { font: 800 17px/1.2 var(--f-display); font-stretch: 112%; }
+.dl a small { font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+.dl a code { font: 700 14px/1.2 var(--f-mono); color: var(--pen); overflow-wrap: anywhere; }
+.ou { margin: 6px 0 0; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen); line-height: 1.1; }
+/* comandos (máquina) */
+.cmd { background: var(--machine); border-radius: 4px; overflow: hidden; color: var(--on-machine); }
+.cmd .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 14px; border-bottom: 1px solid rgba(181, 154, 246, .25); color: var(--on-machine-2); font: 500 14px var(--f-mono); }
+.cmd pre { margin: 0; padding: 14px; font: 400 16px/1.5 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.cmd pre::before { content: "$ "; color: var(--pen-soft); }
+.cp { min-height: 44px; min-width: 88px; padding: 0 14px; border: 1.5px solid rgba(181, 154, 246, .5); background: transparent; color: var(--on-machine); font: 700 15px var(--f-body); border-radius: 4px; cursor: pointer; transition: background .15s, color .15s; }
+.cp:hover { background: var(--on-machine); color: var(--machine); }
+.cp.ok { background: var(--pen-soft); color: var(--machine); border-color: var(--pen-soft); }
+.avisos { position: relative; margin-top: 26px; background: #fff; padding: 28px 20px 22px; box-shadow: 4px 10px 26px rgba(19, 18, 24, .12); transform: rotate(.5deg); }
+.avisos .tape { top: -12px; left: 50%; margin-left: -46px; transform: rotate(-3deg); }
+.avisos h3 { font-size: 24px; margin-bottom: 12px; }
+.avisos ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.avisos li { position: relative; padding-left: 26px; color: var(--ink-2); }
+.avisos li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 12px; height: 3px; background: var(--pen); transform: rotate(-8deg); border-radius: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 14px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* a trava */
+.ficha-wrap { padding-top: 8px; }
+.ficha { position: relative; margin-top: 22px; background: #fff; padding: 30px 20px 22px; box-shadow: 4px 12px 30px rgba(19, 18, 24, .16); transform: rotate(-.6deg);
+  border-left: 4px solid var(--pen-soft); }
+.ficha .tape { top: -12px; right: 14%; transform: rotate(5deg); }
+.ficha h2 { font-size: clamp(26px, 6vw, 40px); }
+.ficha .lede { margin: 10px 0 14px; color: var(--ink-2); max-width: 32em; }
+.trava-form { display: grid; gap: 14px; }
+.trava-form label { display: grid; gap: 4px; font: 800 15px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.trava-form input:not([type=checkbox]) { width: 100%; min-height: 52px; padding: 8px 4px; font: 500 19px var(--f-body); color: var(--ink); background: transparent; border: 0; border-bottom: 2.5px solid var(--ink); border-radius: 0; text-transform: none; }
+.trava-form input:not([type=checkbox]):focus { outline: 0; border-color: var(--pen); background: rgba(107, 47, 226, .06); }
+.trava-form .aceite { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-block: 6px; font: 400 16px/1.35 var(--f-body); text-transform: none; font-stretch: 100%; color: var(--ink); }
+.trava-form .aceite input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--pen); }
+.trava-form button { width: 100%; }
+.trava-form button[disabled] { opacity: .7; cursor: progress; }
+.trava-form .mel { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.trava-form .erro { margin: 0; font-weight: 700; color: #a3170f; }
+.trava-form .priv { margin: 0; font-size: 15px; color: var(--ink-2); }
+.trancado { max-height: 190px; overflow: hidden; opacity: .6; user-select: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0, transparent 100%); mask-image: linear-gradient(#000 0, transparent 100%); }
+.liberado .trancado { max-height: none; opacity: 1; user-select: auto; pointer-events: auto; -webkit-mask-image: none; mask-image: none; }
+.liberado .so-trava { display: none; }
+
+/* convite */
+.convite { margin-top: 60px; position: relative; background: var(--machine); color: var(--on-machine); padding: 36px 22px 34px; display: grid; gap: 14px; justify-items: start; border-radius: 4px; overflow: hidden; }
+.convite::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181, 154, 246, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 154, 246, .07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.convite > * { position: relative; }
+.convite .hand { color: var(--pen-soft); font-size: 28px; }
+.convite h2 { font-size: clamp(26px, 5.6vw, 44px); }
+.convite p { margin: 0; color: var(--on-machine-2); max-width: 34em; }
+.convite .sec { color: var(--on-machine); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+footer { padding: 34px 0 44px; font-size: 15px; color: var(--ink-2); }
+footer a { font-weight: 700; }
+
+@media (min-width: 820px) {
+  body { font-size: 18px; }
+  .topo { grid-template-columns: 1.2fr .8fr; align-items: center; gap: 40px; padding-top: 40px; }
+  .duo { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .dl { grid-template-columns: 1fr 1fr; }
+  .convite { padding: 52px 48px; }
+  .passo { grid-template-columns: 64px minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 380px) { .f3 { grid-template-columns: 1fr 1fr; row-gap: 4px; } .f3 div:nth-child(2) { border: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .write { animation: none; clip-path: none; }
+}
+
+
+/* prompt único */
+.cod { background: var(--machine); color: var(--on-machine); border-radius: 4px; box-shadow: 5px 6px 0 var(--pen); position: relative; overflow: hidden; }
+.cod::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181,154,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,154,246,.07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.cod-sc { position: relative; max-height: 480px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.cod-hd { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: var(--machine-2); border-bottom: 1px solid rgba(181,154,246,.25); }
+.cod-hd span { flex: 1 1 100%; font: 500 13px/1 var(--f-mono); color: var(--on-machine-2); }
+.cod-hd .btn { flex: 1 1 130px; }
+.cod-hd .btn-copiar { flex: 2 1 200px; min-height: 52px; font-size: 18px; }
+.btn-sm { min-height: 48px; padding: 12px 20px; font-size: 16px; }
+.cod pre { position: relative; margin: 0; padding: 16px; font: 400 15px/1.55 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.cod.teaser { margin-top: 26px; max-height: 190px; -webkit-mask-image: linear-gradient(#000 20%, transparent 100%); mask-image: linear-gradient(#000 20%, transparent 100%); box-shadow: none; user-select: none; }
+.liberado .cod.teaser { display: none; }
+html:not(.liberado) .trancado > .sec-h, html:not(.liberado) .trancado > .sec-s { display: none; }
+.sec-h { margin-top: 36px; font-size: clamp(26px, 5.6vw, 40px); line-height: .95; margin-bottom: 8px; }
+.sec-s { margin: 0 0 16px; color: var(--ink-2); }
+.mao { margin-top: 32px; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.mao > summary { cursor: pointer; display: flex; align-items: center; min-height: 56px; padding-block: 12px; font: 900 20px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--pen-deep); }
+.mao[open] > summary { color: var(--ink); }
+
+/* crítica de design 22/11: alvos de toque do rodapé ≥ 44px, rótulos ≥ 13px */
+footer a{display:inline-block;padding-block:14px}
+
+.clip .num { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.uno { grid-template-columns: minmax(0, 1fr) !important; max-width: 720px; }
+.fim-txt { display: grid; gap: 14px; align-content: center; }
+.fonte { font: 400 14px/1.35 var(--f-mono); color: var(--ink-2); margin: 0; }
+.cod.sm .cod-sc { max-height: 360px; }
+.cod-hd .cp-sm { flex: 1 1 130px; min-height: 48px; }
+.mao .passos { margin-top: 0; }
+.mao .sec-h { margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) {
+  .js }
+
+
+/* adobe */
+html:not(.liberado) .trancado { display: none; }
+.sinal-box { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+@media (min-width: 820px) { .sinal-box { display: grid; justify-items: center; } .sinal { width: min(70%, 230px); } }
+.sinal { width: min(46%, 150px); height: auto; overflow: visible; }
+.sinal path { fill: none; stroke: var(--pen); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.sinal circle { fill: var(--ink); }
+.js .sinal path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js .sinal-box.go path { stroke-dashoffset: 0; transition: stroke-dashoffset .6s var(--ease); transition-delay: calc(var(--d) * 1s); }
+.js .sinal circle { opacity: 0; transform-origin: 100px 168px; transform: scale(.2); }
+.js .sinal-box.go circle { opacity: 1; transform: scale(1); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .1s; }
+.carimbo { position: relative; width: max-content; display: grid; justify-items: center; padding: 6px 12px 5px; border: 3px solid var(--pen); border-radius: 6px; color: var(--pen); transform: rotate(-7deg); background: rgba(255,255,255,.5); }
+.carimbo b { font: 900 19px/1 var(--f-display); font-stretch: 125%; letter-spacing: .04em; text-transform: uppercase; }
+.carimbo small { font: 700 13px/1.2 var(--f-mono); }
+.js .carimbo { opacity: 0; transform: rotate(-7deg) scale(1.6); }
+.js .sinal-box.go .carimbo { opacity: 1; transform: rotate(-7deg) scale(1); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1) 1.5s, opacity .1s linear 1.5s; }
+.print { margin: 0; justify-self: center; width: 100%; max-width: 460px; }
+.print .clip { padding: 26px 14px 14px; }
+.print img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.print figcaption { font: 400 14px/1.35 var(--f-mono); color: var(--ink-2); }
+.cod-t { display: block; font: 900 15px/1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--on-machine); }
+.sec-h + .sec-s + .cod, .cod + .sec-h { margin-top: 12px; }
+.dois { display: grid; gap: 10px; margin-top: 6px; }
+.dois .item { display: grid; gap: 2px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 3px 4px 0 var(--ink); }
+.dois .item b { font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.dois .item span { color: var(--ink-2); font-size: 16px; }
+@media (min-width: 820px) { .dois { grid-template-columns: 1fr 1fr; } .topo { grid-template-columns: 1.3fr .7fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .sinal path { stroke-dashoffset: 0; transition: none; }
+  .js .sinal circle, .js .carimbo { opacity: 1; transform: none; transition: none; }
+  .js .carimbo { transform: rotate(-7deg); }
+}
+
+.ferr { margin-top: 12px; }
+.ferr details { background: #fff; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 3px 4px 0 var(--ink); padding: 12px 16px; margin-top: 10px; }
+.ferr summary { cursor: pointer; font: 900 15px/1.3 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.ferr p { margin: 10px 0 0; font: 400 14px/1.7 var(--f-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.usa { display: block; margin: 8px 0 0; font: 400 14px/1.5 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.curtos { display: grid; gap: 4px; }
+</style>
+<noscript><style>.trancado{max-height:none;opacity:1;-webkit-mask-image:none;mask-image:none;pointer-events:auto;user-select:auto}.so-trava{display:none}</style></noscript>
+<script>document.documentElement.classList.add('js')</script>
+<body>
+<!-- MENU DO SITE (site/_comum/menu.html): o montar_site.py põe no topo de todas as páginas. Mudou aqui, muda em todas. -->
+<style>
+.sitemenu{position:relative;z-index:60;background:#f2f1ed;border-bottom:2px solid #131218;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.sitemenu *{box-sizing:border-box;margin:0;padding:0}
+.sitemenu .sm-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.sitemenu a{color:#131218;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.sitemenu .sm-logo{font:900 17px/1 "Archivo",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.sitemenu ul{list-style:none;display:flex;gap:4px;align-items:center}
+.sitemenu li a{font:800 14px/1 "Archivo",system-ui,sans-serif;font-stretch:112%;text-transform:uppercase;padding:0 10px;border-radius:3px;white-space:nowrap;transition:background .15s,color .15s}
+.sitemenu li a:hover{background:rgba(107,47,226,.1);color:#6b2fe2}
+.sitemenu li a[aria-current="page"]{background:#6b2fe2;color:#fff}
+.sitemenu li a.sm-free{color:#6b2fe2}
+.sitemenu li a.sm-free[aria-current="page"]{color:#fff}
+.sitemenu a:focus-visible{outline:2px dashed #6b2fe2;outline-offset:2px}
+@media (max-width:420px){.sitemenu .sm-logo{font-size:15px;font-stretch:112%}.sitemenu li a{font-size:13px;padding:0 7px;font-stretch:100%}.sitemenu ul{gap:0}}
+@media (max-width:350px){.sitemenu .sm-logo{display:none}.sitemenu .sm-in{justify-content:center}}
+</style>
+<nav class="sitemenu" aria-label="Menu do site">
+  <div class="sm-in">
+    <a class="sm-logo" href="/">Matheus</a>
+    <ul>
+      <li><a href="/#oferta" data-porta="sob-medida">Sob medida</a></li>
+      <li><a class="sm-free" href="/gratis/" data-porta="gratis" aria-current="page">Grátis</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="paper">
+<div class="wrap">
+
+<header class="topo" id="topo">
+  <div class="t-txt">
+    <span class="hand write" style="font-size:30px">presente da palavra ADOBE</span>
+    <h1 class="h1">A Adobe dentro do Claude, <em>é só descrever</em></h1>
+    <p class="sub">Um prompt que faz um kit de post inteiro: tira o fundo da foto, monta o post, gera Feed, Stories e capa. Mais 5 prompts curtos para o dia a dia de quem faz design e social media.</p>
+    <a class="btn btn-pen so-trava" href="#trava" id="go-prompt">Liberar os prompts ↓</a>
+  </div>
+  <div class="sinal-box" id="sinal-box">
+    <svg class="sinal" id="sinal" viewBox="0 0 200 180" role="img" aria-label="Uma foto com marcas de recorte, desenhada à caneta">
+      <path pathLength="1" style="--d:.1" d="M40 50 H160 V140 H40 Z"/>
+      <path pathLength="1" style="--d:.35" d="M40 140 L78 96 L102 122 L124 92 L160 140"/>
+      <path pathLength="1" style="--d:.55" d="M20 34 V50 M20 34 H36 M180 34 H164 M180 34 V50 M20 156 V140 M20 156 H36 M180 156 H164 M180 156 V140"/>
+      <circle cx="132" cy="70" r="9"/>
+    </svg>
+    <span class="carimbo" aria-hidden="true"><b>Você descreve</b><small>ele faz</small></span>
+  </div>
+</header>
+
+<section class="abre" style="padding-top:8px">
+  <div class="cod teaser" aria-hidden="true">
+    <div class="cod-hd"><span>prompt-adobe-kit.txt</span></div>
+    <pre>Quero usar o conector da Adobe (Adobe for creativity) aqui no Claude para montar um kit de post pronto para as minhas redes. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos. Faça uma pergunta por vez e espere a minha resposta.
+
+1. Primeiro confira se o conector da Adobe está ligado nesta conversa. Se não estiver, me diga em uma frase como ligar (na página do conector, o botão "Add to Claude") e pare até eu avisar que liguei. Se ele pedir para eu entrar na minha conta Adobe, me avise e espere.</pre>
+  </div>
+
+  <div class="ficha-wrap" data-trava-caixa>
+    <div class="ficha" id="ficha">
+      <span class="tape"></span>
+      <h2>Libere os prompts</h2>
+      <p class="lede">Os 6 prompts inteiros, a lista de ferramentas e os avisos. Preencha a ficha e abre aqui mesmo.</p>
+      <form class="trava-form" id="trava" novalidate>
+        <label>Seu nome <input name="nome" autocomplete="given-name" required></label>
+        <label>WhatsApp com DDD <input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" required></label>
+        <label>E-mail <input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+        <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="mel">
+        <label class="aceite"><input type="checkbox" name="aceite" required> Aceito receber mensagens do Matheus no WhatsApp e no e-mail.</label>
+        <button class="btn btn-pen" type="submit">Liberar o material</button>
+        <p class="erro" role="alert" hidden></p>
+        <p class="priv">Seus dados ficam só com o Matheus. Para sair da lista, é só pedir.</p>
+      </form>
+    </div>
+  </div>
+
+</section>
+
+
+<div class="duo uno">
+  <div class="recebe">
+    <span class="hand" style="font-size:28px">o que você recebe</span>
+    <h2>1 prompt principal e 5 curtos</h2>
+    <ul class="rec-list">
+      <li><b>Kit de post</b><span>Você manda a foto e a mensagem. O Claude, com o conector da Adobe, tira o fundo, monta o post com um modelo do Express e entrega Feed, Stories e capa.</span></li>
+      <li><b>5 prompts curtos</b><span>Tirar fundo de foto de produto, adaptar uma arte para vários tamanhos, post no Express, proposta em PDF e vídeo horizontal virando vertical.</span></li>
+      <li><b>O passo a passo para ligar o conector</b><span>Do botão "Add to Claude" até o login na Adobe.</span></li>
+      <li><b>A lista das 109 ferramentas</b><span>Os nomes reais, lidos na página do conector no Claude.</span></li>
+    </ul>
+  </div>
+</div>
+
+<section id="passos">
+  <div class="pass-head">
+    <span class="hand" style="font-size:28px">é só copiar e colar</span>
+    <h2>3 passos</h2>
+  </div>
+  <div class="passos">
+    <div class="passo"><span class="n">1</span>
+      <div class="body">
+        <h3>Ligue o conector no Claude</h3>
+        <p>Entre na sua conta do Claude, abra a página do conector da Adobe e clique em "Add to Claude". Se a Adobe pedir login, entre com a sua conta Adobe: segundo a Adobe, isso libera limites de uso maiores, mais ferramentas e guarda o seu trabalho entre as conversas.</p>
+        <div><a class="btn btn-line" href="https://claude.com/marketplace/connectors/adobe-creativity" target="_blank" rel="noopener">Abrir o conector da Adobe</a></div>
+      </div></div>
+    <div class="passo"><span class="n">2</span>
+      <div class="body">
+        <h3>Cole um prompt numa conversa nova</h3>
+        <p>O principal é o kit de post. Ele pergunta o que precisa, uma coisa por vez, e pede a sua foto.</p>
+        <div><a class="btn btn-pen so-trava" href="#trava">Liberar os prompts ↓</a></div>
+      </div></div>
+    <div class="passo"><span class="n">3</span>
+      <div class="body">
+        <h3>Peça os ajustes em português</h3>
+        <p>"Deixa o texto maior", "troca a cor do fundo", "tira essa página". Quando gostar, baixe pelo link que o Claude entregar.</p>
+      </div></div>
+  </div>
+
+  <div class="trancado" data-trava inert>
+    <h2 class="sec-h">Prompt principal: kit de post</h2>
+    <p class="sec-s">Cole numa conversa nova do Claude, com o conector da Adobe ligado. Ele pergunta, pede a foto e entrega o post em 3 tamanhos.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-kit.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p1">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-kit.txt" download="prompt-adobe-kit.txt">Baixar .txt</a></div>
+<pre id="p1">Quero usar o conector da Adobe (Adobe for creativity) aqui no Claude para montar um kit de post pronto para as minhas redes. Faça o trabalho por mim e fale comigo em português simples, sem termos técnicos. Faça uma pergunta por vez e espere a minha resposta.
+
+1. Primeiro confira se o conector da Adobe está ligado nesta conversa. Se não estiver, me diga em uma frase como ligar (na página do conector, o botão "Add to Claude") e pare até eu avisar que liguei. Se ele pedir para eu entrar na minha conta Adobe, me avise e espere.
+2. Me pergunte, uma coisa por vez: (a) o que eu vendo ou divulgo; (b) a mensagem do post em uma frase, por exemplo "Promoção de sábado"; (c) se eu tenho uma foto para usar. Se tiver, peça para eu anexar a foto na conversa.
+3. Na foto: tire o fundo e me mostre. Se a borda ficar com falha, tente de novo ou me diga o que não deu. Depois ajuste só a luz e a cor que precisarem de ajuste, sem exagerar, e me mostre antes e depois.
+4. Me pergunte a cor do fundo ou sugira 3 opções que combinem com a foto, e coloque a foto sobre ela.
+5. Monte o post com um modelo do Adobe Express: procure modelos de post para redes sociais, mostre as opções aqui no chat e, quando eu escolher, troque o texto pela minha mensagem, troque a imagem pela minha foto e ajuste as cores.
+6. Gere o mesmo post em 3 tamanhos: Feed (1080 x 1350), Stories (1080 x 1920) e capa de YouTube (1280 x 720). Mantenha texto e foto longe das bordas, sem cortar nada importante.
+7. Se der, anime o post de Stories com um movimento simples.
+8. Me entregue os arquivos com o link para baixar e uma frase dizendo o que foi feito em cada um.
+
+Regras: use só as ferramentas do conector da Adobe. Se um passo não for possível (limite de uso, falta de login, ferramenta que não existe), diga qual foi e siga com o resto. Nunca diga que fez o que não fez. Não publique nada em lugar nenhum e não compartilhe link com ninguém sem eu pedir.</pre>
+      </div>
+    </div>
+
+    <h2 class="sec-h" style="margin-top:32px">5 prompts curtos</h2>
+    <p class="sec-s">Cada um faz uma coisa só. Cole, anexe o arquivo quando ele pedir e responda.</p>
+    <div class="curtos">
+    <h3 class="sec-h" style="font-size:20px">Tirar o fundo da foto de produto</h3>
+    <p class="sec-s" style="margin-bottom:0">A foto do produto sem fundo, com o fundo que você escolher.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-fundo.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="c-fundo">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-fundo.txt" download="prompt-adobe-fundo.txt">Baixar .txt</a></div>
+<pre id="c-fundo">Use o conector da Adobe para tirar o fundo da foto do meu produto. Fale em português simples.
+
+1. Se eu ainda não anexei a foto, peça para eu anexar e espere.
+2. Tire o fundo e me mostre o resultado. Se a borda ficar com falha, tente de novo ou me diga o que não deu.
+3. Me pergunte qual fundo eu quero: branco liso, uma cor ou transparente. Aplique e me mostre.
+4. Entregue o arquivo com o link para baixar.
+
+Regras: não mude o produto (forma, cor, texto da embalagem). Se algum passo não for possível, diga qual foi e não invente resultado.</pre>
+      </div>
+    </div>
+    <span class="usa">Ferramentas do conector que isso pode usar: image_remove_background, image_select_subject</span>
+    <h3 class="sec-h" style="font-size:20px">Adaptar a arte para Feed, Stories e capa</h3>
+    <p class="sec-s" style="margin-bottom:0">A mesma arte em 4 tamanhos, sem cortar o que importa.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-tamanhos.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="c-tamanhos">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-tamanhos.txt" download="prompt-adobe-tamanhos.txt">Baixar .txt</a></div>
+<pre id="c-tamanhos">Use o conector da Adobe para adaptar a minha arte para as redes. Fale em português simples.
+
+1. Se eu ainda não anexei a arte, peça para eu anexar e espere.
+2. Gere a arte em 4 tamanhos: Feed (1080 x 1350), quadrado (1080 x 1080), Stories (1080 x 1920) e capa de YouTube (1280 x 720).
+3. Onde o formato for mais alto ou mais largo que o original, tente expandir a imagem em vez de esticar ou cortar o que importa. Mantenha texto e rosto longe das bordas.
+4. Me mostre os 4 e entregue os links para baixar.
+
+Regras: não mude o texto nem as cores da arte. Se algum tamanho não ficar bom, me diga qual e por quê, sem inventar.</pre>
+      </div>
+    </div>
+    <span class="usa">Ferramentas do conector que isso pode usar: image_crop_and_resize, image_generative_expand, image_crop_to_bounds</span>
+    <h3 class="sec-h" style="font-size:20px">Montar um post com modelo do Express</h3>
+    <p class="sec-s" style="margin-bottom:0">Escolhe o modelo, troca texto, imagem e cor, e anima.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-post-express.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="c-post-express">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-post-express.txt" download="prompt-adobe-post-express.txt">Baixar .txt</a></div>
+<pre id="c-post-express">Use o conector da Adobe para montar um post com um modelo do Adobe Express. Fale em português simples e faça uma pergunta por vez.
+
+1. Me pergunte: o assunto do post, o texto principal (uma frase) e as cores da minha marca, se eu tiver.
+2. Procure modelos de post para redes sociais que combinem e mostre as opções aqui no chat.
+3. Quando eu escolher um, troque o texto pelo meu e ajuste as cores. Se eu mandar uma imagem, troque a imagem do modelo por ela.
+4. Me mostre, deixe eu pedir ajustes quantas vezes eu quiser, e no fim anime o post com um movimento simples, se eu aceitar.
+5. Entregue o arquivo com o link para baixar.
+
+Regras: não invente texto, preço, endereço ou telefone: use só o que eu escrevi. Se algum passo não for possível, diga qual foi.</pre>
+      </div>
+    </div>
+    <span class="usa">Ferramentas do conector que isso pode usar: search_design, fill_text, change_background_color, animate_design</span>
+    <h3 class="sec-h" style="font-size:20px">Fazer uma proposta em PDF</h3>
+    <p class="sec-s" style="margin-bottom:0">Modelo de proposta preenchido e transformado em PDF.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-proposta-pdf.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="c-proposta-pdf">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-proposta-pdf.txt" download="prompt-adobe-proposta-pdf.txt">Baixar .txt</a></div>
+<pre id="c-proposta-pdf">Use o conector da Adobe para montar uma proposta comercial em PDF. Fale em português simples e faça uma pergunta por vez.
+
+1. Me pergunte: nome do cliente, o que vou entregar, o preço, o prazo e o meu nome ou da minha empresa. Se eu não souber o preço ou o prazo, deixe o campo marcado "a combinar".
+2. Procure um modelo de proposta, preencha com o que eu disse, ajuste as cores e transforme em PDF.
+3. Me mostre o PDF aqui na conversa e deixe eu pedir ajustes (trocar texto, reorganizar páginas, tirar uma página).
+4. Entregue o PDF com o link para baixar.
+
+Regras: nunca invente preço, prazo, nome ou dado do cliente. Se algum passo não for possível, diga qual foi.</pre>
+      </div>
+    </div>
+    <span class="usa">Ferramentas do conector que isso pode usar: search_design, pdf_create, pdf_viewer, pdf_page_organize</span>
+    <h3 class="sec-h" style="font-size:20px">Virar vídeo horizontal em vertical</h3>
+    <p class="sec-s" style="margin-bottom:0">O clipe do YouTube pronto para Reels e Shorts.</p>
+    <div class="cod">
+      <div class="cod-sc">
+        <div class="cod-hd"><span>prompt-adobe-video-reels.txt</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="c-video-reels">Copiar o prompt</button><a class="btn btn-light btn-sm" href="midia/prompt-adobe-video-reels.txt" download="prompt-adobe-video-reels.txt">Baixar .txt</a></div>
+<pre id="c-video-reels">Use o conector da Adobe para transformar um vídeo horizontal em vídeo vertical para Reels e Shorts. Fale em português simples.
+
+1. Se eu ainda não anexei o vídeo, peça para eu anexar e espere. Se o arquivo for grande demais para o conector, me diga e pare.
+2. Reformate para vertical (1080 x 1920), cuidando para a pessoa ou o assunto principal continuar no quadro.
+3. Me mostre o resultado e me diga se alguma parte importante foi cortada.
+4. Entregue o vídeo com o link para baixar.
+
+Regras: não mude o conteúdo do vídeo. Se algum passo não for possível, diga qual foi e não invente resultado.</pre>
+      </div>
+    </div>
+    <span class="usa">Ferramentas do conector que isso pode usar: video_resize, video_metadata</span>
+    </div>
+
+    <h2 class="sec-h" style="margin-top:32px">As 109 ferramentas do conector</h2>
+    <p class="sec-s">A lista como aparece na página do conector no Claude em 02/12/2026. Quando o conector saiu (28/04/2026), a Adobe falava em mais de 50. Os nomes são os de lá, em inglês.</p>
+    <div class="ferr"><details><summary>Imagem (31)</summary><p>image_add_grain · image_add_noise · image_adjust_brightness_and_contrast · image_adjust_color_temperature · image_adjust_dark_portions · image_adjust_exposure · image_adjust_highlights · image_adjust_hsl · image_adjust_light_portions · image_adjust_single_color_saturation · image_adjust_vibrance_and_saturation · image_apply_adjustments · image_apply_auto_tone · image_apply_color_overlay · image_apply_gaussian_blur · image_apply_glitch_effect · image_apply_halftone · image_apply_lens_blur · image_apply_monochromatic_tint · image_apply_preset · image_auto_straighten · image_crop_and_resize · image_crop_to_bounds · image_fill_area · image_generative_expand · image_invert_selection · image_list_presets · image_remove_background · image_select_by_prompt · image_select_subject · image_vectorize</p></details><details><summary>PDF e documentos (30)</summary><p>acrobat_proxy · acrobat_readonly_proxy · convert_pdf_to_indd · document_convert_pdf · document_merge_data_layout · document_merge_data_vector · document_render_layout · document_render_vector · export_idml · generate_indd_mapping_prompt · markdown_to_pdf · pdf_combine · pdf_compress · pdf_create · pdf_delete_pages · pdf_edit_ui · pdf_export · pdf_highlight · pdf_ocr · pdf_operation_status · pdf_page_organize · pdf_properties · pdf_redact · pdf_reorder_pages · pdf_rotate_pages · pdf_split · pdf_to_image · pdf_to_markdown · pdf_viewer · prepare_indd_merge_template</p></details><details><summary>Arquivos, compartilhar e Firefly Boards (18)</summary><p>asset_add_file · asset_add_file_check_status · asset_copy_assets · asset_create_folders · asset_finalize_file_upload · asset_get_presigned_urls · asset_initialize_file_upload · asset_inline_preview · asset_invite_collaborators · asset_license_and_download_stock · asset_list_collaborators · asset_migrate_guest_storage · asset_preview_file · asset_search · asset_share_link · boards_add_items_to_board · boards_create_new_board · create_firefly_board</p></details><details><summary>Fontes e tipografia (11)</summary><p>find_fonts · font_activate · font_create_kit · font_details · font_preview · font_recommend · font_search · font_styles · get_fontkit_embed_url · get_type_palette · suggest_type_palettes</p></details><details><summary>Design e Express (10)</summary><p>animate_design · change_background_color · create_visual_design_express_skill · export_html_to_express · fill_text · get-motion-import-job-status · html_export_readiness_skill · import-claude-design-from-url · import-claude-motion-from-url · search_design</p></details><details><summary>Vídeo e áudio (7)</summary><p>media_enhance_speech · media_summarize · video_create_quick_cut · video_metadata · video_render · video_render_frame · video_resize</p></details><details><summary>Conta e início (2)</summary><p>adobe_mandatory_init · get_account_type</p></details></div>
+
+    <div class="avisos">
+      <span class="tape"></span>
+      <h3>Leia antes de usar</h3>
+      <ul>
+        <li>Estes prompts ainda não foram testados com o conector ligado. Se um passo não funcionar do jeito escrito, escreva para o Claude o que aconteceu e peça outro caminho.</li>
+        <li>Conta Adobe: a Adobe diz que entrar com ela libera limites maiores, mais ferramentas e guarda o trabalho. Se serve conta grátis ou só paga, e se o conector abre no plano grátis do Claude, não está escrito nas fontes que eu li. Confira na hora.</li>
+        <li>A Adobe também manda seguir os passos para adicionar "Skills" depois de instalar, no site developer.adobe.com/adobe-for-creativity. Confira lá.</li>
+        <li>Não dá número garantido de uso: os limites dependem da sua conta. Se bater no limite, o Claude avisa.</li>
+        <li>Só envie fotos e arquivos que você pode usar. Não mande dado de cliente, documento pessoal ou imagem de outra pessoa sem permissão. O arquivo vai para o serviço da Adobe.</li>
+        <li>Os tamanhos dos prompts (1080 x 1350, 1080 x 1920, 1280 x 720) são os usuais das redes hoje. Confira o que a rede pede na hora de postar.</li>
+        <li>Nenhum prompt publica nada. Você baixa o arquivo e posta você mesmo.</li>
+        <li>O conector é da própria Adobe e aparece com o selo "Anthropic verified" na página. Este material é meu e não é oficial da Adobe nem da Anthropic.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="duo fim" style="padding-top:56px">
+  <figure class="print">
+    <div class="clip">
+      <span class="tape a"></span><span class="tape b"></span>
+      <span class="hand" style="font-size:26px">o botão que liga tudo</span>
+      <img src="midia/conector-claude.jpg" width="900" height="994" loading="lazy" alt="Página do conector da Adobe no diretório do Claude, com o botão Add to Claude e a lista das capacidades">
+      <figcaption>A página do conector no site do Claude. Pode mudar com o tempo.</figcaption>
+    </div>
+  </figure>
+  <div class="fim-txt">
+    <span class="hand" style="font-size:28px">por que funciona</span>
+    <h2>Você descreve, ele escolhe a ferramenta</h2>
+    <p class="sub">A própria Adobe diz assim: você descreve o que quer com as suas palavras e o conector move o trabalho adiante. Fotos, PDFs e vídeo, sem abrir cada programa.</p>
+  </div>
+</div>
+
+<aside class="convite">
+  <span class="hand">se quiser pronto</span>
+  <h2>Quer a IA fazendo coisa assim na sua empresa?</h2>
+  <p>Eu monto sistemas de IA sob medida que fazem o trabalho sozinhos, com você aprovando o que importa.</p>
+  <a class="btn btn-light" href="https://eusoumatheus.com.br/#oferta">Ver o sob medida</a>
+  <a class="sec" href="https://eusoumatheus.com.br/gratis/">ou os outros materiais grátis</a>
+</aside>
+
+<footer>Feito por Matheus · <a href="https://www.instagram.com/eusoumathheus/" target="_blank" rel="noopener">@eusoumathheus</a> · <a href="https://eusoumatheus.com.br/">eusoumatheus.com.br</a></footer>
+</div>
+</div>
+
+<script>
+(function () {
+  var d = document;
+  function visivel(el, fn) {
+    if (!el) return;
+    if (!('IntersectionObserver' in window)) return fn();
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: .3 });
+    io.observe(el);
+  }
+  var sb = d.getElementById('sinal-box');
+  visivel(sb, function () { sb.classList.add('go'); });
+  function copiar(txt) {
+    function fb() { var a = d.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; d.body.appendChild(a); a.select(); try { d.execCommand('copy'); } catch (e) {} d.body.removeChild(a); }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).catch(fb);
+    fb();
+  }
+  d.querySelectorAll('[data-copy-from]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      copiar(d.getElementById(b.getAttribute('data-copy-from')).textContent.trim());
+      var o = b.getAttribute('data-o') || b.textContent; b.setAttribute('data-o', o);
+      b.textContent = 'Copiado'; clearTimeout(b._t);
+      b._t = setTimeout(function () { b.textContent = o; }, 1600);
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var PAGINA = 'adobe';
+  var URL = 'https://script.google.com/macros/s/AKfycbwEmfsRfxQWtBnSJgEFPuI3vzzz0esUcQ9yq86pO-PZbxWlcSdCojR3XPnDUmdf4iy5/exec';
+  var CHAVE = 'liberado-' + PAGINA;
+  function libera(rolar) {
+    document.documentElement.classList.add('liberado');
+    document.querySelectorAll('[data-trava]').forEach(function (el) { el.classList.remove('trancado'); el.removeAttribute('inert'); });
+    var f = document.getElementById('trava'); if (f) f.closest('[data-trava-caixa]').hidden = true;
+    if (rolar) { var a = document.querySelector('[data-trava]'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+  try { if (localStorage.getItem(CHAVE)) libera(false); } catch (e) {}
+  var f = document.getElementById('trava'); if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var d = new FormData(f), erro = f.querySelector('.erro');
+    var tel = String(d.get('whatsapp') || '').replace(/\D/g, ''), mail = String(d.get('email') || '').trim();
+    var msg = !String(d.get('nome') || '').trim() ? 'Escreve o seu nome.'
+      : tel.length < 10 ? 'Confere o WhatsApp com DDD.'
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'Confere o e-mail.'
+      : !d.get('aceite') ? 'Marca o aceite para liberar.' : '';
+    if (msg) { erro.textContent = msg; erro.hidden = false; return; }
+    erro.hidden = true;
+    var corpo = new URLSearchParams({ pagina: PAGINA, nome: d.get('nome'), whatsapp: tel, email: mail, aceite: 'sim',
+      site: d.get('site') || '', origem: location.search.slice(0, 200) + ' ' + document.referrer.slice(0, 100) });
+    var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Liberando…';
+    var fim = function () { try { localStorage.setItem(CHAVE, '1'); } catch (e) {} libera(true); };
+    if (URL.indexOf('http') !== 0) { fim(); return; }
+    fetch(URL, { method: 'POST', mode: 'no-cors', body: corpo }).then(fim, fim);
+  });
+})();
+</script>
+<script>
+/* depois de liberar, o botão do topo leva ao prompt (a ficha some) */
+(function(){function aponta(){var g=document.getElementById('go-prompt'),t=document.querySelector('[data-trava]');if(!g||!t)return;t.id=t.id||'material';g.textContent='Ir para os prompts ↓';g.href='#'+t.id;}
+try{if(localStorage.getItem('liberado-adobe'))aponta();}catch(e){}
+var f=document.getElementById('trava');if(f)f.addEventListener('submit',function(){setTimeout(function(){if(document.documentElement.classList.contains('liberado'))aponta();},50);});})();
+</script>

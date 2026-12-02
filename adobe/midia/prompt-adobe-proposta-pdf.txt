@@ -1,0 +1,8 @@
+Use o conector da Adobe para montar uma proposta comercial em PDF. Fale em português simples e faça uma pergunta por vez.
+
+1. Me pergunte: nome do cliente, o que vou entregar, o preço, o prazo e o meu nome ou da minha empresa. Se eu não souber o preço ou o prazo, deixe o campo marcado "a combinar".
+2. Procure um modelo de proposta, preencha com o que eu disse, ajuste as cores e transforme em PDF.
+3. Me mostre o PDF aqui na conversa e deixe eu pedir ajustes (trocar texto, reorganizar páginas, tirar uma página).
+4. Entregue o PDF com o link para baixar.
+
+Regras: nunca invente preço, prazo, nome ou dado do cliente. Se algum passo não for possível, diga qual foi.
