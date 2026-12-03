@@ -594,7 +594,7 @@ addEventListener('scroll',req,{passive:true});addEventListener('resize',req);upd
     var f = document.getElementById('trava'); if (f) f.closest('[data-trava-caixa]').hidden = true;
     if (rolar) { var a = document.querySelector('[data-trava]'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
-  try { if (localStorage.getItem(CHAVE)) libera(false); } catch (e) {}
+  libera(false); /* 03/12: sem ficha, o material abre direto */
   var f = document.getElementById('trava'); if (!f) return;
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -617,7 +617,7 @@ addEventListener('scroll',req,{passive:true});addEventListener('resize',req);upd
 </script>
 <script>
 /* depois de liberar, o botão do topo leva ao prompt (a ficha some) */
-(function(){function aponta(){var g=document.getElementById('go-prompt'),t=document.querySelector('[data-trava]');if(!g||!t)return;t.id=t.id||'material';g.textContent='Copiar o prompt ↓';g.href='#'+t.id;}
-try{if(localStorage.getItem('liberado-edita'))aponta();}catch(e){}
+(function(){function aponta(){var g=document.getElementById('go-prompt'),t=document.querySelector('[data-trava]');if(!g||!t)return;g.classList.remove('so-trava');t.id=t.id||'material';g.textContent='Copiar o prompt ↓';g.href='#'+t.id;}
+aponta();
 var f=document.getElementById('trava');if(f)f.addEventListener('submit',function(){setTimeout(function(){if(document.documentElement.classList.contains('liberado'))aponta();},50);});})();
 </script>

@@ -654,7 +654,7 @@ footer a{display:inline-block;padding-block:14px}
     var f = document.getElementById('trava'); if (f) f.closest('[data-trava-caixa]').hidden = true;
     if (rolar) { var a = document.querySelector('[data-trava]'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
-  try { if (localStorage.getItem(CHAVE)) libera(false); } catch (e) {}
+  libera(false); /* 03/12: sem ficha, o material abre direto */
   var f = document.getElementById('trava'); if (!f) return;
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();

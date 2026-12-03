@@ -433,7 +433,7 @@ details.skill[open] > summary::before { content: "− "; }
     <h2 class="sec-title">3 passos, sem instalar nada</h2>
     <ol class="tres">
       <li><b>Abra uma conversa nova</b><span>No <a href="https://chatgpt.com" rel="noopener">ChatGPT</a> ou no <a href="https://claude.ai" rel="noopener">Claude</a>.</span></li>
-      <li><b>Cole o prompt e envie</b><span>Depois da ficha, um botão copia tudo. É só colar.</span></li>
+      <li><b>Cole o prompt e envie</b><span>Um botão copia tudo. É só colar.</span></li>
       <li><b>Responda o que ele perguntar</b><span>O tema, quem assiste e os fatos reais. Ele devolve o roteiro pronto para gravar.</span></li>
     </ol>
     <div class="prev" aria-hidden="true"><pre>A partir de agora você é o meu roteirista. Você escreve roteiros de vídeo vertical curto (15 a 90 s) que fazem a pessoa **parar** no primeiro segundo e **ficar** até o fim.
@@ -788,7 +788,7 @@ Agora me cumprimente em uma linha e me pergunte, numa mensagem só e curta, as 5
     var hb = document.getElementById('hero-btn'); if (hb) { hb.setAttribute('href', '#prompt'); document.getElementById('hero-btn-t').textContent = 'Copiar o prompt'; }
     if (rolar) { var a = document.querySelector('[data-trava]'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
-  try { if (localStorage.getItem(CHAVE)) libera(false); } catch (e) {}
+  libera(false); /* 03/12: sem ficha, o material abre direto */
   var f = document.getElementById('trava');
   if (f) f.addEventListener('submit', function (ev) {
     ev.preventDefault();

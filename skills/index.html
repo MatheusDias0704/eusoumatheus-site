@@ -485,7 +485,7 @@ No fim, me mostre em uma linha o que cada skill faz e me dê um pedido de exempl
     var f=document.getElementById('trava');if(f)f.closest('[data-trava-caixa]').hidden=true;
     if(rolar){var a=document.querySelector('[data-trava]');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})}
   }
-  try{if(localStorage.getItem(CHAVE))libera(false)}catch(e){}
+  libera(false); /* 03/12: sem ficha, o material abre direto */
   var f=document.getElementById('trava');
   if(f)f.addEventListener('submit',function(ev){
     ev.preventDefault();
