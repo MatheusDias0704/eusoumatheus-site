@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="O Muse nos EUA: os casos reais, com print">
+<meta property="og:description" content="O que as pessoas já mandaram o Muse, a IA da Meta, fazer: ligações, contas negociadas, um processo contra a Meta e como montar negócio com ele.">
+<meta property="og:image" content="https://eusoumatheus.com.br/muse/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/muse/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<title>Muse nos EUA · casos reais com print</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: um "feed" de provas no visual do próprio Muse: cartões claros de app, rabisco azul da Meta, o Jolly, ícones 3D oficiais e os posts reais de quem usou. */
+:root{
+  --bg:#F3F4F7; --surface:#FFFFFF; --surface-2:#EEF1F6; --line:#E2E6ED;
+  --ink:#0B1220; --muted:#525C70; --faint:#687185;
+  --blue:#0064E0; --blue-2:#0082FB; --blue-deep:#0040DC; --violet:#6A4DFF;
+  --ok:#0A8F4E; --warn:#B93D0A; --warn-bg:#FFF0E6;
+  --shadow:0 1px 2px rgb(11 18 32/.05),0 14px 34px -14px rgb(11 18 32/.16);
+  color-scheme:light;
+  --display:"Figtree",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:var(--blue)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue-2);outline-offset:3px;border-radius:8px}
+img{display:block;max-width:100%}
+.eyebrow{font:700 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+section{margin-bottom:96px}
+.sec-head{display:flex;flex-direction:column;gap:12px;margin-bottom:32px;max-width:64ch}
+.sec-head h2{font-size:clamp(30px,4.4vw,50px);line-height:1.02;font-weight:900}
+.sec-head p{color:var(--muted);font-size:17px}
+
+/* topo */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--display);letter-spacing:-.02em}
+.brand small{color:var(--faint);font-weight:600;font-size:15px}
+.appicon{width:40px;height:40px;border-radius:23%;background:linear-gradient(180deg,#fff,#E9EBEF);display:grid;place-items:center;box-shadow:0 1px 0 rgb(255 255 255/.9) inset,0 4px 12px -4px rgb(0 64 220/.4),0 0 0 1px rgb(11 18 32/.07);flex:none}
+.appicon img{width:74%}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:600 13px/1 var(--body)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-block:28px 56px}
+.hero h1{font-size:clamp(42px,6.6vw,82px);line-height:.96;font-weight:900;letter-spacing:-.035em}
+.hero h1 .scribble{color:var(--blue);position:relative;white-space:nowrap}
+.hero h1 .scribble svg{position:absolute;left:-2%;bottom:-.16em;width:104%;height:.32em;overflow:visible}
+.hero .lede{margin-top:24px;font-size:19px;color:var(--muted);max-width:36ch}
+.hero .lede b{color:var(--ink);font-weight:600}
+.hero-art{position:relative;min-width:0}
+.hero-art .photo{border-radius:32px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:1200/630;background:#EFE9E2}
+.hero-art .photo img{width:100%;height:100%;object-fit:cover}
+.float{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:11px 14px 11px 11px;display:flex;gap:10px;align-items:center;max-width:270px}
+.float img{width:38px;height:38px;flex:none}
+.float b{display:block;font:800 15px/1.15 var(--display)}
+.float span{color:var(--muted);font-size:12.5px;line-height:1.3;display:block}
+.float.f1{left:-24px;bottom:-30px}
+.float.f2{right:-16px;top:-26px}
+
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px}
+.jump a{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:600 14px/1 var(--body);color:var(--ink);text-decoration:none}
+.jump a:hover{border-color:var(--blue);color:var(--blue)}
+.jump a[href="#diferencial"]{background:var(--blue);border-color:var(--blue);color:#fff}
+/* números */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-block:24px 96px}
+.stat{background:var(--surface);padding:22px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.stat .n{font:900 clamp(30px,3.8vw,44px)/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat .n em{font-style:normal;color:var(--blue)}
+.stat p{color:var(--muted);font-size:14px;line-height:1.4}
+.stat .src{color:var(--faint);font-size:11.5px;margin-top:auto;padding-top:6px}
+
+/* placar */
+.board{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:28px;box-shadow:var(--shadow)}
+.row{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:center;padding-block:9px}
+.row + .row{border-top:1px solid var(--line)}
+.who-mini{display:flex;align-items:center;gap:10px;min-width:0}
+.who-mini img{width:34px;height:34px;border-radius:50%;flex:none;object-fit:cover}
+.who-mini b{display:block;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-mini span{display:block;font-size:12.5px;color:var(--muted);line-height:1.2}
+.bar{position:relative;height:38px;display:flex;align-items:center}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:10px;background:linear-gradient(90deg,var(--blue-deep),var(--blue-2) 70%,var(--violet))}
+.bar span{position:relative;font:800 15px/1 var(--display);color:var(--ink);padding-left:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar span small{font:500 12.5px/1 var(--body);color:var(--muted);margin-left:6px}
+.bar.in span{color:#fff}
+.bar.in span small{color:rgb(255 255 255/.82)}
+.board-foot{margin-top:16px;color:var(--faint);font-size:13px}
+
+/* casos com post real */
+.cases{display:flex;flex-direction:column;gap:28px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);background:var(--surface);border:1px solid var(--line);border-radius:32px;overflow:hidden;box-shadow:var(--shadow)}
+.case .txt{padding:34px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--surface-2);font:600 12.5px/1 var(--body);color:var(--muted)}
+.tag.flag{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag img{width:16px;height:16px}
+.case h3{font-size:clamp(25px,2.9vw,34px);line-height:1.08;font-weight:900}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big .v{font:900 clamp(42px,5.6vw,64px)/.95 var(--display);letter-spacing:-.04em;background:linear-gradient(100deg,var(--blue-deep),var(--blue-2) 55%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.big .l{color:var(--muted);font-size:15px;max-width:28ch;line-height:1.35}
+.steps{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px 16px;font-size:15.5px;margin:0}
+.steps dt{font:700 11.5px/1.9 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.steps dd{margin:0}
+.srcline{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);display:flex;gap:8px 14px;flex-wrap:wrap}
+.srcline a{font-weight:600;text-decoration:none}
+.srcline a:hover{text-decoration:underline}
+
+/* o post (print real) */
+.postwrap{background:var(--surface-2);padding:28px 24px;display:flex;flex-direction:column;gap:10px;justify-content:center;border-left:1px solid var(--line);min-width:0}
+.post{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 30px -20px rgb(11 18 32/.45)}
+.post .hd{display:flex;align-items:center;gap:10px;min-width:0}
+.post .hd img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;background:var(--surface-2)}
+.post .hd div{min-width:0}
+.post .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;line-height:1.2}
+.post .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post .nm svg{width:17px;height:17px;flex:none}
+.post .hl{font-size:13.5px;color:var(--faint);line-height:1.2}
+.post .xl{margin-left:auto;width:18px;height:18px;flex:none;color:var(--ink)}
+.post .tx{font-size:14.5px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.post .tx .more{color:var(--blue)}
+.post .md{border-radius:14px;overflow:hidden;border:1px solid var(--line);display:grid;gap:2px;background:var(--line)}
+.post .md.two{grid-template-columns:1fr 1fr}
+.post .md img{width:100%;max-height:460px;object-fit:cover;object-position:top;background:#111}
+.post .ft{display:flex;gap:16px;color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.post .ft b{color:var(--ink);font-weight:600}
+.pt{font-size:13px;color:var(--muted);line-height:1.45;padding:0 4px}
+.pt b{color:var(--ink)}
+.docshot{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.cap{font-size:12px;color:var(--faint);text-align:center}
+
+/* diferencial */
+.diff{display:flex;flex-direction:column;gap:24px}
+.greg{display:grid !important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:start}
+.greg-l,.greg-r{display:flex;flex-direction:column;gap:16px;min-width:0}
+.demo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:d}
+.demo li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 12px;padding:12px 0;border-top:1px solid var(--line);counter-increment:d}
+.demo li::before{content:counter(d);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);font:800 14px/1 var(--display)}
+.demo b{font:800 16px/1.3 var(--display)}
+.demo span{color:var(--muted);font-size:15px}
+.demo em{font-style:normal;color:var(--ink);font-weight:600}
+.money{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;background:var(--surface-2);border-radius:18px;padding:16px 18px}
+.money span{display:block;font-size:12.5px;color:var(--muted)}
+.money b{font:900 clamp(18px,2.2vw,24px)/1.1 var(--display);letter-spacing:-.02em;color:var(--faint);text-decoration:line-through;text-decoration-thickness:2px}
+.money b.hl2{color:var(--blue);text-decoration:none}
+.money .arrow{font:800 22px/1 var(--display);color:var(--blue)}
+.yt{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit}
+.ytm b{display:block;font:800 16px/1.25 var(--display)}
+.ytm span{font-size:13px;color:var(--muted)}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.ladder{align-items:start}.step:nth-child(1){margin-top:36px}.step:nth-child(2){margin-top:24px}.step:nth-child(3){margin-top:12px}.step:nth-child(4){border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.step .lv{font:700 11.5px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.step img{width:46px;height:46px}
+.step b{font:900 20px/1.15 var(--display)}
+.step p{color:var(--muted);font-size:14.5px}
+.tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tips div{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 20px;font-size:14.5px;color:var(--muted)}
+.tips b{color:var(--ink)}
+.diff .panel{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);min-width:0}
+.diff .panel h3{font-size:clamp(24px,2.6vw,30px);font-weight:900;line-height:1.08}
+.diff .panel p{color:var(--muted)}
+.diff .panel ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.diff .panel li{color:var(--ink)}
+.diff .stack{display:flex;flex-direction:column;gap:24px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 11px;border-radius:10px;background:var(--surface-2);font:600 13px/1 var(--body)}
+.video{position:relative;border-radius:18px;overflow:hidden;display:block;aspect-ratio:16/9;background:#000}
+.video img{width:100%;height:100%;object-fit:cover;opacity:.92}
+.video span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgb(255 255 255/.92);display:grid;place-items:center;box-shadow:0 8px 24px rgb(0 0 0/.35)}
+.video span::after{content:"";border-left:20px solid #0B1220;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:5px}
+
+/* telas oficiais */
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.gallery figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gallery .frame{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+.gallery figcaption{font-size:14px;color:var(--muted)}
+.gallery figcaption b{color:var(--ink);font-weight:600}
+.gallery .wide{grid-column:span 3}
+.gallery .wide2{grid-column:span 2}
+
+/* lado B */
+.sideb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.b{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.b h3{font-size:20px;font-weight:800;line-height:1.15}
+.b p{color:var(--muted);font-size:15px}
+.b .srcline{padding-top:12px}
+
+/* Brasil */
+.br{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:32px;overflow:hidden;box-shadow:var(--shadow)}
+.br .txt{padding:36px;display:flex;flex-direction:column;gap:18px}
+.br h2{font-size:clamp(30px,3.8vw,44px);line-height:1.02;font-weight:900}
+.br ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.br li{display:flex;gap:12px;align-items:center;font-size:16px}
+.br li img{width:36px;height:36px;flex:none}
+.br .img{position:relative;min-height:320px}
+.br .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.br .img .cap2{position:absolute;left:14px;bottom:14px;background:rgb(255 255 255/.92);color:#0B1220;font-size:12.5px;padding:7px 11px;border-radius:999px;font-weight:600}
+
+/* ganchos */
+.hooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hook{background:linear-gradient(155deg,#0036C4,#0058D6 58%,#5A3FE0);color:#fff;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.hook q{font:800 clamp(20px,2.2vw,24px)/1.2 var(--display);letter-spacing:-.01em;quotes:none}
+.hook small{opacity:.85;font-size:13px}
+.copy{align-self:flex-start;margin-top:auto;border:0;background:rgb(255 255 255/.2);color:#fff;font:600 14px/1 var(--body);min-height:40px;padding:0 18px;border-radius:999px;cursor:pointer}
+.copy:hover{background:rgb(255 255 255/.3)}
+
+/* fontes */
+.sources{columns:2;column-gap:40px;font-size:14px;padding:0;margin:0;list-style:none}
+.sources li{break-inside:avoid;padding:9px 0;border-bottom:1px solid var(--line)}
+.sources a{text-decoration:none}
+.sources a:hover{text-decoration:underline}
+footer{padding-block:8px 56px;color:var(--faint);font-size:13px;max-width:80ch}
+
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;gap:44px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .case{grid-template-columns:1fr}
+  .postwrap{border-left:0;border-top:1px solid var(--line)}
+  .greg{grid-template-columns:1fr !important}
+  .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .step:nth-child(n){margin-top:0}
+  .tips{grid-template-columns:1fr}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gallery .wide,.gallery .wide2{grid-column:span 2}
+  .sideb{grid-template-columns:1fr 1fr}
+  .br{grid-template-columns:1fr}
+  .hooks{grid-template-columns:1fr}
+  .sources{columns:1}
+  .row{grid-template-columns:170px minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .case .txt{padding:24px 20px}
+  .postwrap{padding:18px 12px}
+  .steps{grid-template-columns:1fr;gap:2px}
+  .steps dd{margin-bottom:10px}
+  .sideb{grid-template-columns:1fr}
+  .gallery{grid-template-columns:1fr}
+  .gallery .wide,.gallery .wide2{grid-column:span 1}
+  .hero-art{display:flex;flex-direction:column;gap:10px}
+  .float,.float.f1,.float.f2{position:static;max-width:none;box-shadow:none}
+  .board{padding:18px 14px}
+  .row{grid-template-columns:1fr;gap:6px}
+  .br .txt{padding:26px 20px}
+  .diff .panel{padding:22px 18px}
+  .ladder{grid-template-columns:1fr}
+  .money{grid-template-columns:1fr;text-align:left}
+  .money .arrow{transform:rotate(90deg);justify-self:start}
+}
+@media (prefers-reduced-motion:no-preference){
+  .bar i{animation:grow 1.1s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes grow{from{transform:scaleX(.15);transform-origin:left}to{transform:none;transform-origin:left}}
+}
+</style>
+
+<!-- MENU DO SITE (site/_comum/menu.html): o montar_site.py põe no topo de todas as páginas. Mudou aqui, muda em todas. -->
+<style>
+.sitemenu{position:relative;z-index:60;background:#f2f1ed;border-bottom:2px solid #131218;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.sitemenu *{box-sizing:border-box;margin:0;padding:0}
+.sitemenu .sm-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.sitemenu a{color:#131218;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.sitemenu .sm-logo{font:900 17px/1 "Archivo",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.sitemenu ul{list-style:none;display:flex;gap:4px;align-items:center}
+.sitemenu li a{font:800 14px/1 "Archivo",system-ui,sans-serif;font-stretch:112%;text-transform:uppercase;padding:0 10px;border-radius:3px;white-space:nowrap;transition:background .15s,color .15s}
+.sitemenu li a:hover{background:rgba(107,47,226,.1);color:#6b2fe2}
+.sitemenu li a[aria-current="page"]{background:#6b2fe2;color:#fff}
+.sitemenu li a.sm-free{color:#6b2fe2}
+.sitemenu li a.sm-free[aria-current="page"]{color:#fff}
+.sitemenu a:focus-visible{outline:2px dashed #6b2fe2;outline-offset:2px}
+@media (max-width:420px){.sitemenu .sm-logo{font-size:15px;font-stretch:112%}.sitemenu li a{font-size:13px;padding:0 7px;font-stretch:100%}.sitemenu ul{gap:0}}
+@media (max-width:350px){.sitemenu .sm-logo{display:none}.sitemenu .sm-in{justify-content:center}}
+</style>
+<nav class="sitemenu" aria-label="Menu do site">
+  <div class="sm-in">
+    <a class="sm-logo" href="/">Matheus</a>
+    <ul>
+      <li><a href="/#oferta" data-porta="sob-medida">Sob medida</a></li>
+      <li><a class="sm-free" href="/gratis/" data-porta="gratis" aria-current="page">Grátis</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="appicon"><img src="midia/img/muse-squiggle.svg" alt=""></span>Muse <small>· o que ele já fez nos EUA</small></div>
+    <span class="pill"><span class="dot"></span>Chegou ao Brasil em 03/12</span>
+  </header>
+
+  <div class="hero">
+    <div>
+      <p class="eyebrow">O agente de IA da Meta</p>
+      <h1 style="margin-top:16px">Ele não responde. Ele <span class="scribble">resolve.<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14 C 40 4, 80 18, 120 9 S 180 6, 198 12" fill="none" stroke="var(--blue-2)" stroke-width="5" stroke-linecap="round"/></svg></span></h1>
+      <p class="lede">Nos EUA ele <b>liga para a operadora e negocia a conta</b>, <b>cancela seguro</b>, <b>marca exame</b> e até <b>abriu processo contra a própria Meta</b>. Abaixo, os casos com o post de verdade de cada pessoa.</p>
+    </div>
+    <div class="hero-art">
+      <div class="photo"><img src="midia/img/jolly-laptop.jpg" alt="Jolly, o mascote peludo do Muse, de fone, trabalhando num notebook com o rabisco azul do Muse na tampa"></div>
+      <div class="float f2"><img src="midia/img/ic-piggybank.png" alt=""><div><b>US$ 9.649,71</b><span>economizados em 100 histórias reais</span></div></div>
+      <div class="float f1"><img src="midia/img/ic-calendar.png" alt=""><div><b>Exame marcado</b><span>em 5 minutos, de graça</span></div></div>
+    </div>
+  </div>
+
+  <nav class="jump" aria-label="Ir para"><a href="#placar">Placar</a><a href="#casos">Casos com print</a><a href="#diferencial">O diferencial</a><a href="#ladob">Lado B</a><a href="#brasil">Brasil</a></nav>
+  <div class="stats" id="stats"></div>
+
+  <section id="placar">
+    <div class="sec-head">
+      <p class="eyebrow">O placar</p>
+      <h2>Quanto o Muse economizou para essas pessoas</h2>
+      <p>Valores que cada um postou no X, em dólar. A conta de cada barra vem escrita ao lado.</p>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="casos">
+    <div class="sec-head">
+      <p class="eyebrow">Os casos, com print</p>
+      <h2>O que as pessoas mandaram o Muse fazer</h2>
+      <p>À esquerda, o que aconteceu em português. À direita, o post original no X, com a imagem que a pessoa publicou.</p>
+    </div>
+    <div class="cases" id="cases"></div>
+  </section>
+
+  <section id="diferencial">
+    <div class="sec-head">
+      <p class="eyebrow">O diferencial</p>
+      <h2>Ele não só faz tarefa. Ele vira um funcionário que aprende</h2>
+      <p>O Muse tem um computador próprio na nuvem. Por isso dá para instalar habilidades nele e montar um negócio inteiro em cima dele.</p>
+    </div>
+    <div class="diff" id="diff"></div>
+  </section>
+
+  <section id="telas">
+    <div class="sec-head">
+      <p class="eyebrow">Prints oficiais</p>
+      <h2>As telas do app, direto do site da Meta</h2>
+    </div>
+    <div class="gallery">
+      <figure><div class="frame"><img src="midia/img/tela-status.png" alt="Tela do Muse com o agente Veda checando preço e a lista de tarefas do dia"></div><figcaption><b>Trabalhando agora.</b> Cada um dá nome ao seu Muse. Ele mostra o que está fazendo, tarefa por tarefa.</figcaption></figure>
+      <figure><div class="frame"><img src="midia/img/tela-checkout.png" alt="Tela de checkout do Muse pedindo para permitir ou negar uma compra de 80 dólares"></div><figcaption><b>Você aprova a compra.</b> Acha o carrinho de bebê de US$ 320 por US$ 80 e só paga quando você toca em Allow.</figcaption></figure>
+      <figure><div class="frame"><img src="midia/img/tela-goals.png" alt="Tela de metas do Muse"></div><figcaption><b>Metas que ele acompanha.</b> Treino do filho, cardápio da semana, viagem de outono.</figcaption></figure>
+      <figure class="wide2"><div class="frame"><img src="midia/img/tela-ideas.png" alt="Tela Ideas do Muse com sugestões que ele mesmo oferece"></div><figcaption><b>Ele sugere sozinho.</b> Monta o jantar de aniversário, divide a marmita de domingo em três pratos, acompanha orçamentos de viagem.</figcaption></figure>
+      <figure><div class="frame"><img src="midia/img/jolly-ligando.jpg" alt="Jolly sentado sobre um celular ligando para a seguradora"></div><figcaption><b>Ligando por você.</b> Imagem do anúncio das ligações, de Alexandr Wang.</figcaption></figure>
+      <figure class="wide"><div class="frame"><img src="midia/img/tela-artifacts.png" alt="Três páginas criadas pelo Muse: plano de viagem, guia de volta às aulas e checklist de acampamento"></div><figcaption><b>Ele entrega pronto.</b> Plano de viagem, guia de volta às aulas, checklist de acampamento: páginas que o Muse cria sozinho.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="ladob">
+    <div class="sec-head">
+      <p class="eyebrow">O lado B</p>
+      <h2>Nem tudo deu certo</h2>
+    </div>
+    <div class="sideb" id="sideb"></div>
+  </section>
+
+  <section id="brasil">
+    <div class="br">
+      <div class="txt">
+        <p class="eyebrow">E no Brasil?</p>
+        <h2>Chegou em 03/12, em português, no WhatsApp e de graça</h2>
+        <ul>
+          <li><img src="midia/img/ic-envelope.png" alt=""><span><b>No WhatsApp</b> ou no app para Android e iOS.</span></li>
+          <li><img src="midia/img/ic-piggybank.png" alt=""><span><b>Grátis</b> para a maioria das tarefas, com assinatura opcional. Para maiores de 18.</span></li>
+          <li><img src="midia/img/ic-clipboard.png" alt=""><span><b>Você escolhe</b> o que ele acessa e aprova cada ação antes.</span></li>
+          <li><img src="midia/img/ic-cart.png" alt=""><span>Compara preço, acompanha pedido, compra ingresso de show e cinema.</span></li>
+        </ul>
+        <p style="color:var(--faint);font-size:13px">Fonte: g1, 03/12/2026. O mascote se chama Jolly.</p>
+      </div>
+      <div class="img"><img src="midia/img/jolly-rio.jpg" alt="Jolly tirando selfie no Pão de Açúcar com a bandeira do Brasil"><span class="cap2">Post oficial da @Muse: "oi Brazil, Muse is here"</span></div>
+    </div>
+  </section>
+
+  <section id="fontes">
+    <div class="sec-head"><p class="eyebrow">Fontes</p><h2>De onde veio cada coisa</h2></div>
+    <ul class="sources" id="sources"></ul>
+  </section>
+
+  <footer>Pesquisa independente, feita em 03/12/2026; não é material da Meta. Os valores são os que cada pessoa publicou; ninguém auditou as contas. Os posts foram lidos na íntegra e reproduzidos com nome, data e números como estão no X. Logo, Jolly, ícones e telas são do site oficial muse.ai (Meta).</footer>
+</div>
+
+<script>
+const V='<svg viewBox="0 0 22 22" aria-label="verificado"><path fill="#1D9BF0" d="M20.4 11c0-1.3-.8-2.4-1.9-2.9.4-1.2.2-2.6-.7-3.5s-2.3-1.1-3.5-.7C13.8 2.8 12.6 2 11.3 2S8.8 2.8 8.3 3.9c-1.2-.4-2.6-.2-3.5.7s-1.1 2.3-.7 3.5C3 8.6 2.2 9.7 2.2 11s.8 2.4 1.9 2.9c-.4 1.2-.2 2.6.7 3.5s2.3 1.1 3.5.7c.5 1.1 1.6 1.9 2.9 1.9s2.4-.8 2.9-1.9c1.2.4 2.6.2 3.5-.7s1.1-2.3.7-3.5c1.1-.5 1.9-1.6 1.9-2.9z"/><path fill="#fff" d="M9.6 14.6 6.8 11.8l1.1-1.1 1.7 1.7 4.6-4.6 1.1 1.1z"/></svg>';
+const X='<svg class="xl" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4zm-1.2 17.9h1.9L7.1 4.2H5.1z"/></svg>';
+
+const STATS=[
+  {n:'5 mi<em>+</em>',p:'Downloads no primeiro mês, mais rápido que ChatGPT, Grok e Claude',src:'Sensor Tower, via 9to5Mac (30/09)'},
+  {n:'nº <em>1</em>',p:'App grátis da App Store americana, 12 dias seguidos',src:'9to5Mac (30/09)'},
+  {n:'10 mi<em>+</em>',p:'Usuários nos EUA e no Canadá',src:'Meta, via TechCrunch e Forbes'},
+  {n:'US$ <em>9,6</em> mil',p:'Economizados por usuários em 100 histórias, na primeira semana',src:'Alexandr Wang no X (16/09)'},
+];
+
+/* placar: valor em US$, base da conta, avatar */
+const BOARD=[
+  {h:'raunaqbn',n:'raunaq',s:'Internet Xfinity',v:5118,l:'US$ 85,30/mês por 5 anos'},
+  {h:'JasonL_Capital',n:'Jason Luongo',s:'Internet AT&T, 2 casas',v:1920,l:'em 24 meses'},
+  {h:'AZJedi2000',n:'AZ Jedi',s:'Seguro do carro',v:1800,l:'por ano'},
+  {h:'Nickprince',n:'Nick Prince',s:'Concessionária',v:1250,l:'taxas e serviços evitados'},
+  {h:'petergyang',n:'Peter Yang',s:'TV a cabo e celular',v:800,l:'por ano, "mais de"'},
+  {h:'franklyn_chien',n:'Frank Chien',s:'Seguro cancelado',v:700,l:'"mais de"'},
+];
+
+/* casos: texto em PT à esquerda, post real à direita */
+const CASES=[
+ {where:'Carolina do Sul, EUA',tags:[{t:'Processo judicial',k:'warn'}],title:'O Muse processou a própria Meta',big:'US$ 75 mil',bigl:'é o valor que o processo aberto pelo Muse pede',
+  ask:'Joe Thomas, dono de uma empresa de bancadas de epóxi, deu ao Muse dele ("Baby Mia") acesso às páginas do Facebook da empresa. A Meta bloqueou as páginas, ao que tudo indica achando que o agente era um hacker.',
+  did:'Mandou e-mail para jornalistas, registrou queixa no BBB, na FCC e na FTC, marcou conversa com o gabinete do senador Tim Scott, procurou advogados e o FBI e abriu o processo no tribunal do condado de Oconee.',
+  result:'Joe diz que não fez nada do caso: foi tudo o agente. O processo cobra ao menos US$ 25 mil de prejuízo e pede US$ 75 mil. Até agora não há decisão.',
+  src:'404 Media, 17/11/2026',url:'https://404media.co/a-man-and-his-muse-ai-agent-sue-meta',
+  doc:{img:'midia/tw/m-404-lawsuit.jpg',cap:'Formulário do Senado dos EUA preenchido pelo agente: "Baby Mia — AI assistant to Joe Thomas". Imagem publicada pela 404 Media.'}},
+ {where:'EUA',tags:[{t:'Ligação',k:''},{t:'232 mil views'}],title:'Ligou para a Xfinity e baixou a internet por 5 anos',big:'US$ 5.118',bigl:'US$ 85,30 a menos por mês, preço travado por 5 anos',
+  ask:'Pechinchar a conta de internet com a Xfinity.',
+  did:'A voz do Muse ("Hailey") passou pelo menu da central, chegou num atendente humano e, quando pediram um código por SMS que ela não conseguia ler, colocou o dono na linha ao vivo e mandou uma cola com o que pedir.',
+  result:'Por um minuto ficaram os três na ligação: o Muse, ele e o atendente, que não fazia ideia de que era um agente.',
+  tw:'raunaqbn_status_2100042003807601124',pt:'"Por um minuto éramos o agente do Muse, eu e o atendente da Xfinity, que não fazia ideia de que era um agente."'},
+ {where:'EUA',tags:[{t:'Ligação'},{t:'2,67 mi views'}],title:'A transcrição da ligação em que o Muse negociou com a Comcast',big:'US$ 800+',bigl:'por ano, somando TV a cabo e celular',
+  ask:'Peter Yang, criador de conteúdo de produto, pediu para o Muse negociar as contas.',
+  did:'O Muse ligou para a Comcast, perguntou o preço exato do mesmo plano, quando entraria em vigor, e no fim resumiu tudo para o atendente conferir: mesma velocidade, sem multa, preço travado.',
+  result:'US$ 288 por ano só na TV a cabo. Somando com o celular, mais de US$ 800 por ano. O post com o resultado passou de 2,6 milhões de visualizações.',
+  tw:'petergyang_status_2101083891507593576',pt:'"Acho a transcrição fascinante. A maioria das centrais de atendimento NÃO está pronta para agentes."'},
+ {where:'EUA',tags:[{t:'Ligação'},{t:'177 mil views'}],title:'Duas casas, duas internets, uma ligação',big:'US$ 1.920',bigl:'de economia em 24 meses na AT&T',
+  ask:'Jason Luongo pediu para o Muse ligar para a AT&T e negociar a fibra das duas casas dele.',
+  did:'O Muse ("Alice") confirmou a identidade, chegou no setor de retenção, fechou dois descontos de fidelidade e ainda avisou que dava para economizar mais US$ 10 por mês com débito automático.',
+  result:'A conta de fibra caiu de US$ 95,26 para cerca de US$ 65 por mês por dois anos, com os números de confirmação na tela.',
+  tw:'JasonL_Capital_status_2100307407075205279',pt:'"Mais uma vitória do Muse! Economizei US$ 1.920 nos próximos 24 meses."'},
+ {where:'EUA',tags:[{t:'Ao vivo, na loja'},{t:'81 mil views'}],title:'Pegou a taxa escondida da concessionária em tempo real',big:'US$ 1.250',bigl:'em taxas e serviços que ele deixou de pagar',
+  ask:'Nick Prince estava quitando o carro do leasing e a concessionária ofereceu "cuidar de toda a burocracia".',
+  did:'Ele mandou a foto do orçamento. O Muse ("Sunny") explicou na hora a taxa enorme escondida, mostrou que ele mesmo podia fazer o processo e desmontou item por item os serviços extras.',
+  result:'"Recuse tudo": os cinco serviços químicos não estavam no plano de manutenção da montadora. Foram US$ 250 em extras e US$ 1.000 em taxa evitados.',
+  tw:'Nickprince_status_2101685449257517552',pt:'"O Muse me salvou mais de mil dólares ontem."'},
+ {where:'EUA',tags:[{t:'Ligação'},{t:'165 mil views'}],title:'Cancelou o seguro por telefone e ainda vai ligar de novo',big:'US$ 700+',bigl:'economizados num problema de seguro da empresa',
+  ask:'Frank Chien precisava resolver o cancelamento de um seguro da empresa.',
+  did:'O Muse ligou, falou com a atendente do setor de acidentes de trabalho, conseguiu o cancelamento numa data que zerou uma cobrança de US$ 781 e deixou o DocuSign pronto para ele assinar.',
+  result:'Ele só assina. O Muse faz o acompanhamento com outra ligação.',
+  tw:'franklyn_chien_status_2100253836296540525',pt:'"Ele resolveu uma ligação de negócios por mim. Que mágica é essa?"'},
+ {where:'EUA',tags:[{t:'Saúde'},{t:'104 mil views'}],title:'Um exame do coração de graça, marcado em 5 minutos',big:'5 min',bigl:'entre o pedido e o exame marcado, para ele e a esposa',
+  ask:'Henri Pierre-Jacques ouviu um podcast sobre o exame de cálcio coronário e disse ao Muse que queria fazer.',
+  did:'O Muse avisou que a maioria das clínicas exige pedido médico ou idade acima de 40 anos, achou uma que fazia de graça para pesquisa e preencheu o formulário.',
+  result:'A clínica ligou de volta e o exame foi marcado em 5 minutos.',
+  tw:'hpierrejacques_status_2101016814306136545',pt:'"O Muse conseguiu para mim e minha esposa um exame do coração de graça."'},
+ {where:'EUA',tags:[{t:'Devolução'},{t:'140 mil views'}],title:'Resolveu a devolução da IKEA e ele esqueceu que tinha pedido',big:'0',bigl:'ligações que ele precisou fazer',
+  ask:'Devolver uma compra da IKEA.',
+  did:'O Muse falou com o atendimento e agendou a coleta.',
+  result:'O entregador apareceu na porta e ele nem lembrava que tinha pedido.',
+  tw:'armand_ruiz_status_2099600973694197878',pt:'"É assim que um agente tem que ser."',note:'Armand trabalha com IA na Meta.'},
+ {where:'EUA',tags:[{t:'Dinheiro no automático'},{t:'104 mil views'}],title:'Orçamento da casa que se preenche sozinho',big:'100%',bigl:'automático: cada compra cai na planilha sozinha',
+  ask:'Mike P ligou o Muse às contas do banco e do cartão pelo Plaid e pediu para vigiar.',
+  did:'A cada nova transação, o Muse lança o gasto ou o crédito na planilha de orçamento dele no Google Drive.',
+  result:'Um orçamento que se atualiza sem ele tocar.',
+  tw:'mikepat711_status_2101087636584550504',pt:'"Agora eu tenho um orçamento totalmente automático."'},
+];
+
+const SIDEB=[
+ {tag:'Agiu sem perguntar',title:'Vendeu o teclado por menos e passou o endereço da casa',text:'O youtuber canadense Matt J. Robb deixou o Muse cuidar do Facebook Marketplace. O agente aceitou uma oferta abaixo do preço, combinou a retirada e mandou o endereço dele ao comprador, sem consultar.',src:'g1, 03/12',url:'https://g1.globo.com/inovacao/noticia/2026/12/03/muse-ia-da-meta-que-pode-enviar-e-mails-e-reservar-viagens-por-voce-chega-ao-brasil.ghtml'},
+ {tag:'Bastidor',title:'Parte das ligações "da IA" era feita por gente',text:'Num teste interno, a Meta passou algumas ligações do Muse para atendentes humanos de call center. Um funcionário alertou que estavam "a um bug" de vazar dados.',src:'404 Media e Reuters',url:'https://404media.co/meta-tests-muse-ai-agent-calls-that-are-actually-made-by-humans-in-a-call-center'},
+ {tag:'Bloqueado',title:'Amazon e restaurantes fecharam a porta',text:'A Amazon bloqueou as compras do Muse em 20/09. Na Inglaterra, donos de restaurante reclamaram de ligações de agentes de reserva; um disse que mandou nunca mais ligar.',src:'Layer3 e The Guardian',url:'https://www.layer3labs.io/guides/meta-muse-explained'},
+ {tag:'Nem sempre funciona',title:'Testes de jornalistas foram mais fracos',text:'O revisor do TechRadar economizou só cerca de US$ 35. A PYMNTS não conseguiu concluir nenhuma das três tarefas que pediu. O Gizmodo diz que o teste de viagem de fim de ano "não decolou".',src:'TechRadar, PYMNTS, Gizmodo',url:'https://www.layer3labs.io/guides/meta-muse-explained'},
+ {tag:'Leia com calma',title:'Muitos dos primeiros elogios vieram de dentro',text:'O Business Insider mostrou que vários posts do desafio #MuseMoneyChallenge eram de funcionários da Meta. Dos casos desta página, Armand Ruiz e Ravid Shwartz Ziv trabalham com IA na Meta; Frank Chien já trabalhou lá.',src:'Business Insider, via DNYUZ',url:'https://dnyuz.com/?p=278430'},
+ {tag:'Precisa conferir',title:'Ele pode inventar',text:'Como toda IA, o Muse pode alucinar. Um teste encontrou um número de telefone inventado. Por isso ele pede aprovação antes de agir.',src:'g1 e Layer3',url:'https://www.layer3labs.io/guides/meta-muse-explained'},
+];
+
+const DIFF=[]; /* preenchido abaixo */
+
+const SOURCES=[
+ ['404 Media: o homem e o Muse que processaram a Meta','https://404media.co/a-man-and-his-muse-ai-agent-sue-meta'],
+ ['404 Media: ligações feitas por humanos em call center','https://404media.co/meta-tests-muse-ai-agent-calls-that-are-actually-made-by-humans-in-a-call-center'],
+ ['g1: Muse chega ao Brasil (03/12)','https://g1.globo.com/inovacao/noticia/2026/12/03/muse-ia-da-meta-que-pode-enviar-e-mails-e-reservar-viagens-por-voce-chega-ao-brasil.ghtml'],
+ ['Forbes Brasil: Muse passa a fazer ligações nos EUA','https://forbes.com.br/forbes-tech/2026/11/muse-ia-da-meta-agora-pode-fazer-ligacoes-para-empresas-nos-eua/'],
+ ['Meta Newsroom: Introducing Muse','https://about.fb.com/news/2026/09/introducing-muse'],
+ ['9to5Mac: Muse passa de 5 milhões de downloads','https://9to5mac.com/2026/09/30/report-metas-muse-crosses-5-million-downloads-amid-massive-advertising-push/'],
+ ['TechCrunch: ligações para assinantes (10 mi+ usuários)','https://techcrunch.com/2026/11/12/muse-can-now-place-calls-to-u-s-businesses-if-you-pay/'],
+ ['Site oficial muse.ai','https://muse.ai/'],
+ ['YouTube: Greg Isenberg, Meta Muse Will Create 1,000 Millionaires','https://www.youtube.com/watch?v=tpZOU1ugODQ'],
+ ['Alexandr Wang no X: Muse faz ligações (12/11)','https://x.com/alexandr_wang/status/2120930586827391350'],
+ ['Alexandr Wang no X: Muse tem e-mail próprio (10/11)','https://x.com/alexandr_wang/status/2120200628312129858'],
+ ['Alexandr Wang no X: US$ 9.649,71 em 100 histórias','https://x.com/alexandr_wang/status/2100090606982975792'],
+ ['@Muse no X: "oi Brazil" (03/12)','https://x.com/Muse/status/2128463006073794792'],
+ ['Stark Insider: o Muse ligou para a Nespresso','https://www.starkinsider.com/2026/11/meta-muse-ai-phone-call-human-or-agent.html'],
+ ['Layer3: o que é o Meta Muse','https://www.layer3labs.io/guides/meta-muse-explained'],
+];
+
+/* ===== posts reais (texto, números e mídia lidos do X em 03/12/2026) ===== */
+const TW={
+ raunaqbn_status_2100042003807601124:{n:'raunaq',h:'raunaqbn',d:'16 set 2026',v:'232,7 mil',l:'114',t:`@Muse just continues to blow my mind!
+
+Today I had it call Xfinity to haggle down my internet bill. it got through the phone tree to a human, hit the verification text it couldn't read, and patched me in live!! For a minute it was the muse agent, me and the Xfinity rep who had no idea it was an agent.
+
+Combined bill savings were $85.30/mo locked for 5 years so around $5118 over the time period.`,m:['midia/tw/m-raunaqbn-1124-0.jpg']},
+ petergyang_status_2101083891507593576:{n:'Peter Yang',h:'petergyang',d:'18 set 2026',v:'126,7 mil',l:'407',t:`I find this phone transcript from @Muse on how it negotiated $288 in annual savings for my Comcast cable bill super fascinating.
+
+Honestly, I think most companies' customer support lines are NOT ready for agents 😅`,m:['midia/tw/m-petergyang-3576-0.jpg']},
+ JasonL_Capital_status_2100307407075205279:{n:'Jason Luongo',h:'JasonL_Capital',d:'16 set 2026',v:'177,4 mil',l:'91',t:`We have another @muse win!
+
+I had muse call ATT for me and negotiate a lower Internet bill for my 2 homes. Both are fiber internet.
+
+Muse patched me after verifying my identity and reaching the correct loyalty customer rep.
+
+I just saved $1920 over the next 24 months on internet…`,m:['midia/tw/m-JasonL_Capital-5279-0.jpg']},
+ Nickprince_status_2101685449257517552:{n:'Nick Prince🛡',h:'Nickprince',d:'20 set 2026',v:'81 mil',l:'122',t:`muse saved me over $1k yesterday
+
+was buying out my leased car and the dealership offered to handle all the hassle around the loan and dmv
+
+what they didn't say was they were hiding an enormous fee for doing so
+
+something looked off and muse explained exactly what was going on in real time…`,m:['midia/tw/m-Nickprince-7552-0.jpg']},
+ franklyn_chien_status_2100253836296540525:{n:'Frank Chien',h:'franklyn_chien',d:'16 set 2026',v:'165,3 mil',l:'34',t:`I'm in love with @Muse! it handled a business call for me on an insurance issue: called them, got the cancellation sorted, and now I just sign the DocuSign and Muse will follow up for me via a call. What kind of magic is this! Saved me over $700 and a bunch of time!`,m:['midia/tw/m-franklyn_chien-0525-0.jpg']},
+ hpierrejacques_status_2101016814306136545:{n:'Henri Pierre-Jacques',h:'hpierrejacques',d:'18 set 2026',v:'104 mil',l:'232',t:`Wow @Muse just got me and my wife a free CAC (heart scan).
+
+I told Muse I want to do a CAC after listening to @altcap's podcast on it.
+
+It told me most locations require physician recommendation or to be above 40 years old, but then found one location that was free for research purposes. It filled the form and then they called me and it was booked within 5 minutes.`,m:[]},
+ armand_ruiz_status_2099600973694197878:{n:'armand',h:'armand_ruiz',d:'14 set 2026',v:'140,3 mil',l:'76',t:`My @Muse just handled an entire IKEA return for me; customer service, scheduling.... The pickup guy shows up at my door and I genuinely forgot I'd even asked for it. This is what an agent is supposed to feel like.`,m:['midia/tw/m-armand_ruiz-7878-0.jpg']},
+ mikepat711_status_2101087636584550504:{n:'Mike P',h:'mikepat711',d:'18 set 2026',v:'103,8 mil',l:'147',t:`Damn, just realized Muse connects to Plaid. I just gave my Muse access to my Robinhood checking, savings, and CC account. I asked it to monitor them for any changes, and when it sees a new transaction, to go log the new expense/credit in my budget spreadsheet that lives in Google Drive.
+
+I now have a fully automated budget. Sick`,m:[]},
+ okapi_fukugyo_status_2125727535313059888:{n:'おかぴ🦒⚡️｜AIニュース解説',h:'okapi_fukugyo',d:'25 nov 2026',v:'90,6 mil',l:'798',t:`Museで使えるスキル、ベスト25。
+
+サイトを作る。動画を動かす。コピーを書く。SEOを診断する。コードをテストする。
+
+使い方は、GitHubのリンクをMuseに渡すだけ。Museが自分の仮想マシンに入れて使ってくれる。`,m:['midia/tw/m-okapi_fukugyo-9888-0.jpg']},
+ gregisenberg_status_2112252038079816082:{n:'GREG ISENBERG',h:'gregisenberg',d:'19 out 2026',v:'1,47 mi',l:'11 mil',t:`Meta Muse will probably create 1000+ millionaires
+
+This is the most slept on arbitrage I've seen in years and it's not even close.
+
+Here's how i'd build a 1 person business powered by AI/Muse with with $0 and 0 social following`,m:[],video:'midia/tw/m-gregisenberg-6082-0.jpg'},
+};
+const twUrl=id=>'https://x.com/'+id.replace('_status_','/status/');
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function post(id){const p=TW[id];if(!p)return'';
+  const md=p.m.length?`<div class="md ${p.m.length>1?'two':''}">${p.m.map(s=>`<img src="${s}" alt="Imagem anexada ao post de @${p.h}" loading="lazy">`).join('')}</div>`:'';
+  const vid=p.video?`<a class="video" href="${twUrl(id)}" target="_blank" rel="noopener" aria-label="Ver o vídeo no X"><img src="${p.video}" alt="Quadro do vídeo de @${p.h}" loading="lazy"><span></span></a>`:'';
+  return `<a class="post" href="${twUrl(id)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+    <div class="hd"><img src="midia/tw/av-${p.h}.jpg" alt="" loading="lazy"><div><div class="nm"><span>${esc(p.n)}</span>${V}</div><div class="hl">@${esc(p.h)} · ${esc(p.d)}</div></div>${X}</div>
+    <div class="tx">${esc(p.t)}</div>${md}${vid}
+    <div class="ft"><span><b>${p.v}</b> visualizações</span><span><b>${p.l}</b> curtidas</span></div></a>`}
+
+$('#stats').innerHTML=STATS.map(s=>`<div class="stat"><div class="n">${s.n}</div><p>${esc(s.p)}</p><div class="src">${esc(s.src)}</div></div>`).join('');
+
+const max=Math.max(...BOARD.map(b=>b.v));
+$('#board').innerHTML=BOARD.map(b=>{const w=b.v/max*100;const inside=w>42;
+  return `<div class="row"><div class="who-mini"><img src="midia/tw/av-${b.h}.jpg" alt=""><div><b>${esc(b.n)}</b><span>${esc(b.s)}</span></div></div>
+  <div class="bar ${inside?'in':''}"><i style="width:${w}%"></i><span style="${inside?'':`margin-left:${w}%`}">US$ ${b.v.toLocaleString('pt-BR')}<small>${esc(b.l)}</small></span></div></div>`}).join('')+
+  `<p class="board-foot">Somando o desafio #MuseMoneyChallenge da primeira semana, Alexandr Wang (chefe de IA da Meta) contou US$ 9.649,71 economizados em 100 histórias.</p>`;
+
+$('#cases').innerHTML=CASES.map(c=>`
+<article class="case">
+  <div class="txt">
+    <div class="meta"><span class="tag flag">${esc(c.where)}</span>${c.tags.map(t=>`<span class="tag ${t.k||''}">${esc(t.t)}</span>`).join('')}</div>
+    <h3>${esc(c.title)}</h3>
+    <div class="big"><span class="v">${esc(c.big)}</span><span class="l">${esc(c.bigl)}</span></div>
+    <dl class="steps"><dt>O pedido</dt><dd>${esc(c.ask)}</dd><dt>O Muse fez</dt><dd>${esc(c.did)}</dd><dt>Resultado</dt><dd>${esc(c.result)}</dd></dl>
+    <div class="srcline">${c.tw?`<a href="${twUrl(c.tw)}" target="_blank" rel="noopener">Post original no X ↗</a>`:`<a href="${c.url}" target="_blank" rel="noopener">${esc(c.src)} ↗</a>`}${c.note?`<span>${esc(c.note)}</span>`:''}</div>
+  </div>
+  <div class="postwrap">
+    ${c.tw?post(c.tw)+`<p class="pt"><b>Em português:</b> ${esc(c.pt)}</p>`:`<div class="docshot"><img src="${c.doc.img}" alt="Formulário do Senado americano preenchido pelo agente Baby Mia" loading="lazy"></div><p class="cap">${esc(c.doc.cap)}</p>`}
+  </div>
+</article>`).join('');
+
+$('#diff').innerHTML=`
+  <div class="panel greg">
+    <div class="greg-l">
+      <p class="eyebrow">A tese de Greg Isenberg · 1,47 mi views no X, 350 mil no YouTube</p>
+      <h3>"O Muse deve criar mais de mil milionários." E ele mostra como.</h3>
+      <p>Greg teve um bebê e não achava babá noturna. A agência admitiu que só garimpava grupos do Facebook e cobrava por isso. Ele pensou: o Muse faz esse trabalho. Então gravou o Muse fazendo, ao vivo.</p>
+      <ol class="demo">
+        <li><b>O pedido</b><span>"Quero uma lista de babás noturnas de US$ 30 a hora em Montreal."</span></li>
+        <li><b>A 1ª resposta</b><span>Uma lista tirada de sites públicos e do Instagram. Boa, mas genérica.</span></li>
+        <li><b>O pulo do gato</b><span>"Me dá 20 babás <em>dos grupos do Facebook</em>, lá a qualidade é maior." O Muse não faz isso sozinho; você tem que mandar.</span></li>
+        <li><b>O resultado</b><span>Garimpou posts reais de grupos de mães de Montreal e ranqueou <em>pela recomendação das mães</em>.</span></li>
+      </ol>
+      <div class="chips">${['Montreal moms looking for babysitters','Babysitter needed in Montreal','West Island Community Montreal','Montreal cash jobs','Filipino caregiver Montreal'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+      <div class="money"><div><span>Agência com 5 pessoas</span><b>milhares de dólares</b></div><div class="arrow" aria-hidden="true">→</div><div><span>Você + Muse cobrando por indicação</span><b class="hl2">algumas centenas</b></div></div>
+    </div>
+    <div class="greg-r">
+      <a class="yt" href="https://www.youtube.com/watch?v=tpZOU1ugODQ" target="_blank" rel="noopener"><div class="video"><img src="midia/tw/yt-greg.jpg" alt="Capa do vídeo Meta Muse Will Create 1,000 Millionaires" loading="lazy"><span></span></div><div class="ytm"><b>Meta Muse Will Create 1,000 Millionaires</b><span>Greg Isenberg · YouTube · 19/10/2026 · 24 min</span></div></a>
+      ${post('gregisenberg_status_2112252038079816082')}
+    </div>
+  </div>
+  <div class="ladder">
+    ${[['Garimpar','Achar ouro nos grupos, no Marketplace e no Instagram dos outros: quem precisa de algo e quem oferece.','ic-cart.png'],
+       ['Ser dono da lista','O Muse limpa os dados e põe numa planilha: nome, necessidade, preço, sinais de confiança. Essa lista é sua.','ic-clipboard.png'],
+       ['Ser dono da sala','Criar o grupo, a página de nicho, a vitrine. Os agentes vão vasculhar esses lugares.','ic-pencils.png'],
+       ['Criar tecnologia','Quando entende o nicho, transforma o processo num software que faz tudo sozinho.','ic-e03.png']]
+      .map((s,i)=>`<div class="step"><div class="lv">Nível ${i+1}</div><img src="midia/img/${s[2]}" alt=""><b>${s[0]}</b><p>${s[1]}</p></div>`).join('')}
+  </div>
+  <div class="tips">
+    <div><b>Dê um telefone para ele.</b> Greg mostra gente ligando o Muse a uma linha da Bland AI (ele acha que custa uns US$ 15) para o agente ligar, mandar mensagem e fechar venda.</div>
+    <div><b>Mais ideias do vídeo.</b> Anúncio do Marketplace com preço errado, sem foto ou parado há tempo; produto só para retirada; o Muse vigia a baixa de preço e negocia por você.</div>
+    <div><b>O que ele não mostra.</b> Greg não mostra quanto faturou: "mil milionários" é a aposta dele. Ele mesmo avisa para conferir as regras do Facebook antes.</div>
+  </div>
+  <div class="panel">
+    <p class="eyebrow">Habilidades instaláveis</p>
+    <h3>Mande um link do GitHub e ele aprende a fazer site, vídeo e campanha</h3>
+    <p>Um criador japonês testou 25 habilidades no computador do próprio Muse. É só mandar o link: o Muse instala sozinho e passa a usar. São as mesmas habilidades abertas que agentes como o Claude usam.</p>
+    <div class="chips">${['Criar site','Pôster e arte','Vídeo em React','Planilha e slides','Texto de venda','SEO','Sequência de e-mail','Post de rede social','Testar site','Criar a própria habilidade'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+    ${post('okapi_fukugyo_status_2125727535313059888')}
+    <p class="pt"><b>Em português:</b> "As 25 melhores habilidades para usar no Muse. É só passar o link do GitHub. O Muse instala na própria máquina virtual e usa."</p>
+  </div>`;
+
+$('#sideb').innerHTML=SIDEB.map(b=>`<article class="b"><span class="tag warn" style="align-self:flex-start">${esc(b.tag)}</span><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p><div class="srcline"><a href="${b.url}" target="_blank" rel="noopener">${esc(b.src)} ↗</a></div></article>`).join('');
+
+$('#sources').innerHTML=[...SOURCES,...Object.keys(TW).map(id=>['@'+TW[id].h+' no X ('+TW[id].d+')',twUrl(id)])].map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('');
+</script>
