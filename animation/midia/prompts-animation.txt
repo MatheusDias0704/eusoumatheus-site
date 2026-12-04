@@ -1,0 +1,38 @@
+10 PROMPTS DE ANIMAÇÃO · tema: um foguete decolando
+Troque "um foguete decolando" pelo seu tema. Cole um de cada vez no Claude Code, depois de preparar a pasta.
+
+PREPARAR A PASTA (cole primeiro)
+Quero criar animações aqui nesta pasta. Confere o que já tenho no computador e instala só o que faltar, me explicando cada passo em linguagem simples (se pedir senha, eu mesmo digito):
+- ffmpeg (ferramenta de vídeo)
+- HyperFrames, pra criar a animação em HTML e renderizar em MP4: github.com/heygen-com/hyperframes
+No fim, testa tudo com uma animação curta de exemplo e me diz se ficou pronto.
+
+1. PIXEL ART
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo pixel art: sprites de 8 bits com pixels grandes e bem visíveis, paleta de 16 cores, bordas serrilhadas, movimento em poucos quadros por segundo. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+2. ESTILO QUADRO-NEGRO
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo quadro-negro: fundo verde-escuro sujo de giz, traço branco de giz irregular que vai sendo desenhado, toques de giz colorido, fumaça rabiscada. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+3. ESBOÇO BRILHANTE
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo esboço brilhante: fundo escuro, desenho de rascunho feito de traços duplos e sobrepostos, linhas-guia e linhas de construção ainda visíveis, as linhas brilham suavemente em ciano e magenta. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+4. ESTILO PS2
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo PS2: 3D low-poly de poucos polígonos, sombreamento chapado, texturas pequenas de 2000, resolução baixa e serrilhada, 15 quadros por segundo. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP + Three.js) e renderiza em MP4.
+
+5. ARTE DE QUADRINHOS
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo arte de quadrinhos: contorno preto grosso, cores chapadas, retícula de pontos (Ben-Day), linhas de velocidade e uma onomatopeia explosiva. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+6. VETOR PLANO
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo vetor plano: formas geométricas simples, cores chapadas de paleta pastel suave, sem contorno e sem degradê, nuvens e sol feitos de círculos. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+7. LINHA MINIMALISTA
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo linha minimalista: fundo creme, desenho só com linhas pretas finas, uma única cor de destaque (laranja) e muito espaço em branco. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP) e renderiza em MP4.
+
+8. MOTION EM CGI
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo motion em CGI: 3D realista, metal polido com reflexos, iluminação de estúdio, câmera que acompanha o foguete, brilho de fogo e fumaça volumétrica. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP + Three.js) e renderiza em MP4.
+
+9. ESTILO LEGO
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo Lego: tudo montado com tijolos de plástico brilhante e pinos redondos visíveis em cada peça, cores primárias, base verde de pinos, chama feita de peças translúcidas. Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP + Three.js) e renderiza em MP4.
+
+10. EXPLICATIVO EM 3D
+Cria uma animação de 2 segundos, quadrada (1080×1080), em estilo explicativo em 3D: modelo 3D limpo e arredondado, com a meia-casca aberta mostrando o interior, fundo claro, setas e etiquetas em português ligadas por linhas (cápsula, combustível, motor). Tema: um foguete decolando. Usa HyperFrames (HTML + GSAP + Three.js) e renderiza em MP4.

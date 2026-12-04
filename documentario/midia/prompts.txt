@@ -1,0 +1,32 @@
+ANTES DE COMEÇAR
+Baixe o app do Claude para computador (claude.com/download), crie uma pasta chamada "documentario", abra um chat novo no Claude Code, escolha "Local" e selecione essa pasta.
+
+PROMPT 1 · PREPARAR A PASTA
+Vou fazer documentários em vídeo, feitos em código, nesta pasta. Confere o que já tenho no computador e instala só o que faltar, me explicando cada passo em linguagem simples (se pedir senha, eu mesmo digito):
+- Node.js e ffmpeg (renderizam e juntam o vídeo)
+- HyperFrames, que transforma uma página HTML animada em MP4: github.com/heygen-com/hyperframes
+- d3-geo (projeção do mapa) e GSAP (animação), copiados para dentro da pasta, porque nada pode ser buscado na internet durante o render
+- os mapas de fronteiras do repositório github.com/aourednik/historical-basemaps (licença GPL-3.0): baixa para a pasta mapas/ os arquivos geojson world_1300, world_1400, world_1500, world_1530, world_1600 e world_1700, e guarda junto a licença deles
+No fim, renderiza uma cena de teste de 3 segundos com o mapa de 1500 e me diz se ficou pronto.
+
+PROMPT 2 · O DOCUMENTÁRIO
+Faz um documentário em vídeo, feito em código, sobre este tema (troque só esta linha):
+Como o Império Otomano ficou tão grande
+
+Segue esta ordem:
+1. PESQUISA. Pesquisa em fontes abertas (Wikipedia, Britannica). Anota cada fato, data e lugar, com a fonte, no arquivo fontes.md. O que não tiver fonte fica de fora. Nunca inventa fato, data nem número.
+2. ROTEIRO. Escreve o roteiro cena por cena no arquivo roteiro.md: o que aparece no mapa, a fala e o tempo de cada cena. Me mostra e PARA. Só segue quando eu disser "aprovado".
+3. CENAS EM CÓDIGO. Faz cada cena com o HyperFrames, em 16:9:
+   - mapa com as fronteiras do ano da cena, usando os arquivos da pasta mapas/ (acha o polígono pelo campo NAME e anota em fontes.md o nome exato que achou em cada ano; se o ano não tiver o polígono, me avisa e não desenha). Se faltar o mapa de um ano, baixa do mesmo repositório;
+   - setas de exército só nos fatos que estão em fontes.md, ligando origem e destino, com o ano escrito;
+   - linha do tempo embaixo, com os anos passando;
+   - crédito pequeno na tela: "fronteiras: historical-basemaps";
+   - todas as cores do mapa num tema só, definido numa linha do código (const TEMA = "dia"), para eu poder pedir outro depois.
+4. RENDER. Começa por um trecho de 15 segundos e renderiza o MP4 para eu ver. Só depois de eu aprovar, faz o resto do roteiro.
+No fim, me diz onde está o MP4 e o que ficou de fora por falta de fonte.
+
+PROMPT 3 · MUDAR COM UMA LINHA
+Deixa esse mapa noturno.
+
+PROMPT 4 · A VOZ
+Agora a voz. A gravação da minha voz lendo o roteiro.md aprovado está na pasta voz/. Corta as pausas, põe cada fala na cena certa e renderiza de novo. Não muda nenhuma palavra do roteiro: se a gravação disser algo diferente do roteiro, me avisa antes.
