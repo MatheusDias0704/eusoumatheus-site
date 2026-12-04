@@ -1,0 +1,42 @@
+Quero o meu próprio "ManyChat" no Instagram, de graça e sem limite de contato, montado por você. Faça tudo sozinho e só me pergunte o que só eu sei. Fale comigo em português simples, uma pergunta por vez, e não me mande editar arquivo nem rodar comando.
+
+O QUE ELE FAZ
+Quando alguém comenta uma palavra (por exemplo QUERO) num Reels meu:
+1. Responde o comentário em público com uma frase curta (sorteada de 3, para não parecer robô).
+2. Manda no direct da pessoa a PRIMEIRA MENSAGEM, com um botão (exemplo: "Quero o material").
+3. Quando a pessoa toca no botão, manda o MATERIAL: um texto curto com um botão que abre o meu link.
+4. FOLLOW-UP: se a pessoa não abrir o link em 2 horas, manda UM lembrete curto com o mesmo botão. Só um, e só dentro de 24 horas depois do toque dela (regra da Meta).
+
+O QUE JÁ FIZ NA META (developers.facebook.com)
+Criei o app com o caso de uso de mensagens e conteúdo do Instagram, coloquei o meu Instagram como testador, aceitei o convite e gerei o token na tela "Configuração da API com login do Instagram". Vou te passar o token e a chave secreta do app do Instagram quando você pedir.
+
+COMO MONTAR
+- Hospede no Cloudflare Workers (plano grátis, fica ligado 24 horas, não depende do meu computador). Se eu não tiver conta, me peça só para criar e fazer o login quando você abrir o navegador (npx wrangler login). O resto é com você.
+- Guarde o token e a chave secreta como segredos do Worker (wrangler secret put), nunca no código nem nesta conversa depois de guardados. Use o Workers KV (grátis) para guardar as regras, quem já recebeu e os lembretes.
+- Use só a API oficial: https://graph.instagram.com/v24.0 com "Authorization: Bearer <token>". Nada de senha do Instagram, nada de biblioteca não oficial.
+- Endereços do Worker:
+  GET  /webhook  → verificação da Meta: se hub.mode=subscribe e hub.verify_token bater com um código que você inventa, devolve hub.challenge; senão 403.
+  POST /webhook  → confere a assinatura X-Hub-Signature-256 (HMAC-SHA256 do corpo com a chave secreta do app; se não bater, 403), responde 200 na hora e processa depois (ctx.waitUntil).
+  GET  /l/<código> → marca que a pessoa abriu e redireciona para o link do material (é assim que o follow-up sabe quem não abriu).
+  GET  /privacidade → página simples de política de privacidade (a Meta pede uma para publicar o app).
+- Comentário (entry[].changes[] com field "comments"): ignore os da minha própria conta; ache a regra pela palavra (sem acento, maiúscula ou minúscula, palavra inteira) e pelo Reels (value.media.id); não atenda o mesmo comentário duas vezes, nem a mesma pessoa na mesma palavra em 24 horas.
+- Primeira mensagem (resposta privada, 1 por comentário, até 7 dias depois dele): POST /me/messages com
+  {"recipient":{"comment_id":"<id do comentário>"},"message":{"attachment":{"type":"template","payload":{"template_type":"button","text":"<primeira mensagem>","buttons":[{"type":"postback","title":"<texto do botão>","payload":"<nome da regra>"}]}}}}
+  Se a Meta recusar o botão, mande só o texto terminando com "Responde QUERO aqui que eu te mando" e trate a resposta "quero" como o toque no botão.
+- Resposta em público: POST /<id do comentário>/replies com message=<frase>. Espere de 4 a 12 segundos antes de responder.
+- Toque no botão (entry[].messaging[] com postback.payload) ou resposta "quero": manda o MATERIAL com
+  {"recipient":{"id":"<id da pessoa>"},"message":{"attachment":{"type":"template","payload":{"template_type":"button","text":"<texto do material>","buttons":[{"type":"web_url","url":"https://<worker>/l/<código>","title":"<texto do botão do link>"}]}}}}
+  e agenda o lembrete para 2 horas depois.
+- Lembrete: um Cron Trigger do Worker a cada 15 minutos manda o lembrete de quem não abriu o link, se ainda estiver dentro das 24 horas do toque. Depois apaga o agendamento.
+- Títulos de botão com no máximo 20 letras; textos com no máximo 640.
+- O token vale 60 dias: no mesmo Cron, uma vez por semana, renove com GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=<token> e guarde o novo no KV (use sempre o do KV, se existir). Se a renovação falhar, me avise na próxima vez que eu falar com você.
+- Depois de publicar, assine os avisos da minha conta: POST /me/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks e confira com GET /me/subscribed_apps. Descubra a minha conta com GET /me?fields=user_id,username e me diga o @ para eu confirmar.
+
+O QUE VOCÊ ME PERGUNTA (uma coisa por vez)
+1. O token do Instagram e a chave secreta do app do Instagram.
+2. A primeira automação: a palavra, o link do Reels, a primeira mensagem e o texto do botão dela, o texto do material, o link do material e o texto do botão do link, o lembrete e as 3 respostas em público. Se eu não souber o que escrever, sugira e eu aprovo.
+
+NO FIM, ME ENTREGUE
+- O endereço do webhook (https://.../webhook) e o código de verificação, com o passo a passo de onde colar na Meta: Casos de uso → API do Instagram → Personalizar → Configuração da API com login do Instagram → 3. Configurar webhooks → colar os dois → Verificar e salvar → ligar os campos comments, messages e messaging_postbacks. E o endereço /privacidade para colar em Configurações do app → Básico, antes de publicar o app.
+- Um jeito fácil de criar, pausar e mudar automações conversando com você (exemplo: "cria a palavra AULA no meu último Reels"). Você pega o id do Reels com GET /me/media?fields=id,permalink,caption.
+- Um teste: me peça para comentar a palavra com OUTRA conta (comentário da própria conta não dispara) e mostre o que o Worker registrou.
