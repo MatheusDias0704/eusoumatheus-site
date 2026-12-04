@@ -1,0 +1,21 @@
+ANTES DE COMEÇAR
+Baixe o app do Claude para computador (claude.com/download), crie a pasta "editor de vídeo com IA" com 3 subpastas (video-bruto, referencias, videos-prontos), abra um chat novo no Claude Code, escolha "Local" e selecione essa pasta.
+
+PROMPT 1 · INSTALAR AS FERRAMENTAS
+Quero editar vídeo aqui nesta pasta. Confere o que já tenho no computador e instala só o que faltar, me explicando cada passo em linguagem simples (se pedir senha, eu mesmo digito):
+- ffmpeg (corta e junta o vídeo)
+- whisper.cpp (transcreve a fala aqui no computador, sem mandar pra nuvem)
+- HyperFrames, pra animação e legenda: github.com/heygen-com/hyperframes
+- Herk Edit Kit, pra cortar pausa e erro de quem fala: github.com/nateherkai/herk-edit-kit
+No fim, testa tudo com um vídeo curto de exemplo e me diz se ficou pronto.
+
+PROMPT 2 · TRAVAR O SEU ESTILO DE EDIÇÃO
+Estuda o estilo de edição destes vídeos: [cole aqui de 3 a 5 links, de outro criador ou seus].
+Anota com número: ritmo dos cortes, legenda (fonte, tamanho, cor, posição, quantas palavras por vez), efeitos sonoros, zoom, transições e como as telas entram.
+Monta uma folha de estilo no arquivo estilo.md nesta pasta, pra usar em toda edição daqui pra frente.
+
+PROMPT 3 · EDITAR O VÍDEO
+Edita o vídeo que está na pasta video-bruto seguindo o estilo.md:
+corta as pausas e os erros sem comer nenhuma palavra, coloca legenda palavra por palavra, efeitos sonoros e as telas do estilo.
+Antes de renderizar, me mostra um storyboard com as cenas pra eu revisar.
+Salva o vídeo pronto na pasta videos-prontos.

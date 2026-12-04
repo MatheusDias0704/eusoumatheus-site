@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="Seu próprio editor de vídeo com IA, de presente">
+<meta property="og:description" content="Os 3 prompts para montar o seu editor de vídeo no Claude Code e o estilo de edição pronto para baixar.">
+<meta property="og:image" content="https://eusoumatheus.com.br/motion/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/motion/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<title>Seu próprio editor de vídeo com IA · presente do Matheus</title>
+<meta name="description" content="Os 3 prompts para montar o seu editor de vídeo com IA no Claude Code e o estilo de edição pronto para baixar: legenda, grifo, movimento e fecho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Caderno do Matheus: papel quadriculado, caneta roxa, fita, máquina escura. Um tema só: papel é papel.
+   Momento de efeito: a pasta do editor com as 3 subpastas desenhada à caneta, e o carimbo SEU EDITOR batendo. */
+:root {
+  --paper: #f2f1ed;
+  --grid: rgba(44, 40, 78, .085);
+  --grid-major: rgba(44, 40, 78, .15);
+  --ink: #131218;
+  --ink-2: #4b4957;
+  --pen: #6b2fe2;
+  --pen-deep: #3d1a8f;
+  --pen-soft: #b59af6;
+  --machine: #100e17;
+  --machine-2: #1c1928;
+  --on-machine: #f0edfa;
+  --on-machine-2: #a29db8;
+  --tape: rgba(236, 226, 178, .8);
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-hand: "Caveat", "Comic Sans MS", cursive;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --f-body: "Archivo", system-ui, -apple-system, sans-serif;
+  --cell: 24px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--paper); color: var(--ink); }
+body { margin: 0; font-family: var(--f-body); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: var(--pen); color: #fff; }
+:focus-visible { outline: 2px dashed var(--pen); outline-offset: 4px; border-radius: 2px; }
+a { color: inherit; }
+.paper {
+  position: relative; isolation: isolate; overflow-x: clip;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, var(--cell) var(--cell), var(--cell) var(--cell);
+}
+.paper::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  mix-blend-mode: multiply; opacity: .5;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.0065' numOctaves='5' seed='11'/><feDiffuseLighting lighting-color='%23ffffff' surfaceScale='2.4'><feDistantLight azimuth='225' elevation='58'/></feDiffuseLighting></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  background-size: 900px 900px;
+}
+.wrap {
+  position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding-block: 22px 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.hand { font-family: var(--f-hand); font-weight: 500; color: var(--pen); line-height: 1.05; }
+.tape { position: absolute; width: 92px; height: 26px; background: var(--tape); z-index: 4; box-shadow: 0 1px 2px rgba(0,0,0,.08); mix-blend-mode: multiply; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; border: 0;
+  font: 700 17px/1 var(--f-body); text-decoration: none; background: var(--ink); color: var(--paper);
+  padding: 18px 24px; border-radius: 4px; min-height: 54px; transition: background .2s var(--ease), transform .12s var(--ease);
+}
+.btn:hover { background: var(--pen); }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-pen { background: var(--pen); color: #fff; }
+.btn-pen:hover { background: var(--ink); }
+.btn-light { background: var(--on-machine); color: var(--machine); }
+.btn-light:hover { background: var(--pen-soft); }
+.btn-line { background: transparent; color: var(--ink); border: 2px solid var(--ink); padding-block: 16px; }
+.btn-line:hover { background: var(--ink); color: var(--paper); }
+.link-hand {
+  display: inline-block; padding-block: 10px; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen);
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-style: wavy;
+}
+.link-hand:hover { color: var(--ink); }
+.write { clip-path: inset(-20% 100% -20% 0); animation: write 1.1s steps(28, end) .3s forwards; }
+@keyframes write { to { clip-path: inset(-20% -2% -20% 0); } }
+h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -.01em; }
+h2 { font-size: clamp(28px, 6.2vw, 52px); line-height: .92; text-wrap: balance; }
+h3 { font-size: 21px; line-height: 1; font-stretch: 112%; }
+section { position: relative; padding-top: 56px; }
+
+/* topo */
+.topo { display: grid; gap: 18px; padding-block: 18px 6px; }
+.t-txt { display: grid; gap: 16px; justify-items: start; }
+.h1 { font-size: clamp(30px, 8.4vw, 56px); line-height: .92; text-wrap: balance; }
+.h1 em { font-style: normal; color: var(--pen); }
+.sub { margin: 0; font-size: 18px; max-width: 34em; color: var(--ink-2); }
+.sub strong { color: var(--ink); }
+.so-trava { margin-top: 4px; }
+/* rede à caneta */
+
+/* recorte do GitHub */
+.duo { display: grid; gap: 34px; padding-top: 44px; align-items: start; }
+.clip { position: relative; background: #fff; padding: 30px 20px 22px; transform: rotate(-1.2deg); box-shadow: 4px 12px 28px rgba(19, 18, 24, .14); display: grid; gap: 12px; }
+.clip .tape.a { top: -12px; left: 14%; transform: rotate(-5deg); }
+.clip .tape.b { top: -10px; right: 12%; transform: rotate(4deg); width: 70px; }
+.repo { display: flex; align-items: center; gap: 10px; font: 700 14px/1.2 var(--f-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.repo svg { width: 24px; height: 24px; flex: none; fill: var(--ink); }
+.js .go .no-js .f3 { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0; margin-top: 6px; border-top: 1.5px dashed rgba(19, 18, 24, .3); }
+.f3 div { padding: 12px 14px 0 0; margin-right: 14px; border-right: 1px dotted rgba(19, 18, 24, .3); font: 400 14px/1.3 var(--f-mono); color: var(--ink-2); }
+.f3 div:last-child { border: 0; margin: 0; padding-right: 0; }
+.f3 b { display: block; font: 700 15px/1.3 var(--f-mono); color: var(--ink); }
+.clip .nota { margin: 4px 0 4px; font-size: 16px; }
+.clip .btn { justify-self: start; }
+
+/* o que você recebe */
+.recebe { display: grid; gap: 14px; }
+.recebe h2 { font-size: clamp(28px, 6vw, 44px); }
+.rec-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.rec-list li { position: relative; padding: 13px 0 13px 40px; border-bottom: 1.5px dashed rgba(19, 18, 24, .28); font-size: 17px; line-height: 1.35; }
+.rec-list li::before { content: "✓"; position: absolute; left: 4px; top: 6px; font: 700 32px/1 var(--f-hand); color: var(--pen); }
+.rec-list b { display: block; font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; margin-bottom: 3px; }
+.rec-list span { color: var(--ink-2); }
+
+/* passos */
+.pass-head { display: grid; gap: 10px; }
+.pass-head p { margin: 0; color: var(--ink-2); max-width: 38em; }
+.passos { display: grid; margin-top: 18px; }
+.passo { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 24px 0; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.passo .n { position: relative; width: 46px; height: 46px; display: grid; place-items: center; font: 900 26px/1 var(--f-display); font-stretch: 125%; color: var(--pen); transform: rotate(-4deg); }
+.passo .n::before { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--pen); border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%; }
+.passo .body { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.passo p { margin: 0; }
+.passo p a, .avisos a, .nota a { color: var(--pen); font-weight: 700; }
+.agentes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.agentes a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; font-weight: 800; text-decoration: none; transition: background .2s, color .2s; }
+.agentes a:hover { background: var(--ink); color: var(--paper); }
+.dl { display: grid; gap: 10px; margin-top: 4px; }
+.dl a { display: grid; gap: 4px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; text-decoration: none; box-shadow: 3px 4px 0 var(--ink); transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.dl a:hover { transform: translate(2px, 2px); box-shadow: 1px 2px 0 var(--ink); }
+.dl a b { font: 800 17px/1.2 var(--f-display); font-stretch: 112%; }
+.dl a small { font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+.dl a code { font: 700 14px/1.2 var(--f-mono); color: var(--pen); overflow-wrap: anywhere; }
+.ou { margin: 6px 0 0; font-family: var(--f-hand); font-weight: 700; font-size: 26px; color: var(--pen); line-height: 1.1; }
+/* comandos (máquina) */
+.cmd { background: var(--machine); border-radius: 4px; overflow: hidden; color: var(--on-machine); }
+.cmd .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 14px; border-bottom: 1px solid rgba(181, 154, 246, .25); color: var(--on-machine-2); font: 500 14px var(--f-mono); }
+.cmd pre { margin: 0; padding: 14px; font: 400 16px/1.5 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.cmd pre::before { content: "$ "; color: var(--pen-soft); }
+.cp { min-height: 44px; min-width: 88px; padding: 0 14px; border: 1.5px solid rgba(181, 154, 246, .5); background: transparent; color: var(--on-machine); font: 700 15px var(--f-body); border-radius: 4px; cursor: pointer; transition: background .15s, color .15s; }
+.cp:hover { background: var(--on-machine); color: var(--machine); }
+.cp.ok { background: var(--pen-soft); color: var(--machine); border-color: var(--pen-soft); }
+.avisos { position: relative; margin-top: 26px; background: #fff; padding: 28px 20px 22px; box-shadow: 4px 10px 26px rgba(19, 18, 24, .12); transform: rotate(.5deg); }
+.avisos .tape { top: -12px; left: 50%; margin-left: -46px; transform: rotate(-3deg); }
+.avisos h3 { font-size: 24px; margin-bottom: 12px; }
+.avisos ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.avisos li { position: relative; padding-left: 26px; color: var(--ink-2); }
+.avisos li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 12px; height: 3px; background: var(--pen); transform: rotate(-8deg); border-radius: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 14px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* convite */
+.convite { margin-top: 60px; position: relative; background: var(--machine); color: var(--on-machine); padding: 36px 22px 34px; display: grid; gap: 14px; justify-items: start; border-radius: 4px; overflow: hidden; }
+.convite::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181, 154, 246, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 154, 246, .07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.convite > * { position: relative; }
+.convite .hand { color: var(--pen-soft); font-size: 28px; }
+.convite h2 { font-size: clamp(26px, 5.6vw, 44px); }
+.convite p { margin: 0; color: var(--on-machine-2); max-width: 34em; }
+.convite .sec { color: var(--on-machine); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+footer { padding: 34px 0 44px; font-size: 15px; color: var(--ink-2); }
+footer a { font-weight: 700; }
+
+@media (min-width: 820px) {
+  body { font-size: 18px; }
+  .topo { grid-template-columns: 1.2fr .8fr; align-items: center; gap: 40px; padding-top: 40px; }
+  .duo { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .dl { grid-template-columns: 1fr 1fr; }
+  .convite { padding: 52px 48px; }
+  .passo { grid-template-columns: 64px minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 380px) { .f3 { grid-template-columns: 1fr 1fr; row-gap: 4px; } .f3 div:nth-child(2) { border: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .write { animation: none; clip-path: none; }
+}
+
+
+/* prompt único */
+.cod { background: var(--machine); color: var(--on-machine); border-radius: 4px; box-shadow: 5px 6px 0 var(--pen); position: relative; overflow: hidden; }
+.cod::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(181,154,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,154,246,.07) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.cod-sc { position: relative; max-height: 480px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.cod-hd { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: var(--machine-2); border-bottom: 1px solid rgba(181,154,246,.25); }
+.cod-hd span { flex: 1 1 100%; font: 500 13px/1 var(--f-mono); color: var(--on-machine-2); }
+.cod-hd .btn { flex: 1 1 130px; }
+.cod-hd .btn-copiar { flex: 2 1 200px; min-height: 52px; font-size: 18px; }
+.btn-sm { min-height: 48px; padding: 12px 20px; font-size: 16px; }
+.cod pre { position: relative; margin: 0; padding: 16px; font: 400 15px/1.55 var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.sec-h { margin-top: 36px; font-size: clamp(26px, 5.6vw, 40px); line-height: .95; margin-bottom: 8px; }
+.sec-s { margin: 0 0 16px; color: var(--ink-2); }
+.mao { margin-top: 32px; border-top: 2px dashed rgba(19, 18, 24, .3); }
+.mao > summary { cursor: pointer; display: flex; align-items: center; min-height: 56px; padding-block: 12px; font: 900 20px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--pen-deep); }
+.mao[open] > summary { color: var(--ink); }
+
+/* crítica de design 22/11: alvos de toque do rodapé ≥ 44px, rótulos ≥ 13px */
+footer a{display:inline-block;padding-block:14px}
+
+.clip .num { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.uno { grid-template-columns: minmax(0, 1fr) !important; max-width: 720px; }
+.fim-txt { display: grid; gap: 14px; align-content: center; }
+.fonte { font: 400 14px/1.35 var(--f-mono); color: var(--ink-2); margin: 0; }
+.cod.sm .cod-sc { max-height: 360px; }
+.cod-hd .cp-sm { flex: 1 1 130px; min-height: 48px; }
+.mao .passos { margin-top: 0; }
+.mao .sec-h { margin-top: 28px; }
+@media (prefers-reduced-motion: reduce) {
+  .js }
+
+
+/* motion */
+.cena-box { position: relative; display: grid; gap: 10px; width: min(100%, 440px); justify-self: center; }
+.cena { display: block; width: 100%; height: auto; overflow: visible; }
+.cena .ln { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cena .pen { fill: none; stroke: var(--pen); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.cena .rab { fill: none; stroke: var(--ink-2); stroke-width: 4; stroke-linecap: round; opacity: .45; }
+.cena .papel { fill: #fff; }
+.cena .botao { fill: var(--pen); }
+.cena text { font-family: var(--f-body); }
+.cena .t-pasta { font-weight: 900; font-size: 20px; fill: var(--ink); }
+.cena .t-sub { font-weight: 700; font-size: 17px; fill: var(--ink); }
+.cena .t-nota { font-family: var(--f-hand); font-weight: 700; font-size: 25px; fill: var(--pen); }
+.js .cena .ln, .js .cena .pen, .js .cena .rab { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js .cena .papel, .js .cena .botao, .js .cena text { opacity: 0; }
+.js .cena-box.go .ln, .js .cena-box.go .pen, .js .cena-box.go .rab { stroke-dashoffset: 0; transition: stroke-dashoffset .7s var(--ease); transition-delay: calc(var(--d) * 1s); }
+.js .cena-box.go .papel, .js .cena-box.go .botao, .js .cena-box.go text { opacity: 1; transition: opacity .3s ease; transition-delay: calc(var(--d) * 1s + .15s); }
+.carimbo { position: relative; justify-self: end; margin: 0 6px 0 0; width: max-content; display: grid; justify-items: center; padding: 6px 12px 5px; border: 3px solid var(--pen); border-radius: 6px; color: var(--pen); transform: rotate(-7deg); background: rgba(242, 241, 237, .75); }
+.carimbo b { font: 900 21px/1 var(--f-display); font-stretch: 125%; letter-spacing: .04em; text-transform: uppercase; }
+.carimbo small { font: 700 13px/1.2 var(--f-mono); }
+.js .carimbo { opacity: 0; transform: rotate(-7deg) scale(1.6); }
+.js .cena-box.go .carimbo { opacity: 1; transform: rotate(-7deg) scale(1); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1) 2.7s, opacity .1s linear 2.7s; }
+.antes { position: relative; margin: 6px 0 0; padding: 18px 18px 16px; background: #fff; border-left: 4px solid var(--pen-soft); box-shadow: 4px 10px 26px rgba(19, 18, 24, .1); }
+.antes b { font: 900 15px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; color: var(--pen-deep); }
+.antes p { margin: 6px 0 0; color: var(--ink-2); }
+.passo code, .rec-list code { font: 700 14px/1.3 var(--f-mono); color: var(--pen-deep); background: rgba(107, 47, 226, .09); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.passo h3 { font-size: 20px; }
+.passo p a { overflow-wrap: anywhere; display: inline-block; padding-block: 12px; margin-block: -12px; }
+.passo .body { overflow-wrap: anywhere; }
+.passo p { line-height: 1.55; }
+.sec-h { margin-top: 44px; }
+.h1 { line-height: 1.02; }
+.fim-txt { padding-top: 56px; }
+.bloco { margin-top: 48px; }
+.bloco .cod { margin-top: 14px; }
+.ferr { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
+.ferr li { padding: 12px 0; border-bottom: 1.5px dashed rgba(19, 18, 24, .28); line-height: 1.4; }
+.ferr b { font: 900 16px/1.1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.ferr a { color: var(--pen); font-weight: 700; overflow-wrap: anywhere; display: inline-block; padding-block: 10px; margin-block: -10px; }
+.ferr span { color: var(--ink-2); }
+.estilo-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+@media (min-width: 820px) { .topo { grid-template-columns: 1.15fr .85fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .cena .ln, .js .cena .pen, .js .cena .rab { stroke-dashoffset: 0; transition: none; }
+  .js .cena .papel, .js .cena .botao, .js .cena text { opacity: 1; transition: none; }
+  .js .carimbo { opacity: 1; transform: rotate(-7deg); transition: none; }
+}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+<body>
+<!-- MENU DO SITE (site/_comum/menu.html): o montar_site.py põe no topo de todas as páginas. Mudou aqui, muda em todas. -->
+<style>
+.sitemenu{position:relative;z-index:60;background:#f2f1ed;border-bottom:2px solid #131218;font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.sitemenu *{box-sizing:border-box;margin:0;padding:0}
+.sitemenu .sm-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.sitemenu a{color:#131218;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.sitemenu .sm-logo{font:900 17px/1 "Archivo",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.sitemenu ul{list-style:none;display:flex;gap:4px;align-items:center}
+.sitemenu li a{font:800 14px/1 "Archivo",system-ui,sans-serif;font-stretch:112%;text-transform:uppercase;padding:0 10px;border-radius:3px;white-space:nowrap;transition:background .15s,color .15s}
+.sitemenu li a:hover{background:rgba(107,47,226,.1);color:#6b2fe2}
+.sitemenu li a[aria-current="page"]{background:#6b2fe2;color:#fff}
+.sitemenu li a.sm-free{color:#6b2fe2}
+.sitemenu li a.sm-free[aria-current="page"]{color:#fff}
+.sitemenu a:focus-visible{outline:2px dashed #6b2fe2;outline-offset:2px}
+@media (max-width:420px){.sitemenu .sm-logo{font-size:15px;font-stretch:112%}.sitemenu li a{font-size:13px;padding:0 7px;font-stretch:100%}.sitemenu ul{gap:0}}
+@media (max-width:350px){.sitemenu .sm-logo{display:none}.sitemenu .sm-in{justify-content:center}}
+</style>
+<nav class="sitemenu" aria-label="Menu do site">
+  <div class="sm-in">
+    <a class="sm-logo" href="/">Matheus</a>
+    <ul>
+      <li><a href="/#oferta" data-porta="sob-medida">Sob medida</a></li>
+      <li><a class="sm-free" href="/gratis/" data-porta="gratis" aria-current="page">Grátis</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="paper">
+<div class="wrap">
+
+<header class="topo" id="topo">
+  <div class="t-txt">
+    <span class="hand write" style="font-size:30px">presente da palavra MOTION</span>
+    <h1 class="h1">Seu próprio editor de vídeo, <em>com o Claude Code</em></h1>
+    <p class="sub">Você grava, ele <strong>corta as pausas, põe legenda, efeitos e as telas</strong> e mostra o roteiro de cenas antes de renderizar. Aqui estão os 3 prompts e o estilo de edição do vídeo, para editar igual.</p>
+    <a class="btn btn-pen" href="#passos">Começar o passo a passo ↓</a>
+  </div>
+  <div class="cena-box" id="cena-box">
+    <svg class="cena" id="cena" viewBox="0 0 400 270" role="img" aria-label="Uma pasta chamada editor de vídeo com IA com três subpastas: video-bruto, referencias e videos-prontos, desenhada à caneta">
+      <path class="papel" d="M14 22 H96 L112 40 H300 Q312 40 312 52 V96 Q312 108 300 108 H26 Q14 108 14 96 Z"/>
+      <path class="ln" pathLength="1" style="--d:.1" d="M14 22 H96 L112 40 H300 Q312 40 312 52 V96 Q312 108 300 108 H26 Q14 108 14 96 Z"/>
+      <text class="t-pasta" x="30" y="80" style="--d:.7">editor de vídeo com IA</text>
+      <path class="pen" pathLength="1" style="--d:1.0" d="M44 112 V146 V190 V234"/>
+      <path class="pen" pathLength="1" style="--d:1.3" d="M44 146 H78"/>
+      <path class="pen" pathLength="1" style="--d:1.5" d="M44 190 H78"/>
+      <path class="pen" pathLength="1" style="--d:1.7" d="M44 234 H78"/>
+      <rect class="papel" x="82" y="130" width="190" height="34" rx="7"/>
+      <rect class="ln" pathLength="1" style="--d:1.3" x="82" y="130" width="190" height="34" rx="7"/>
+      <text class="t-sub" x="94" y="153" style="--d:1.6">video-bruto</text>
+      <rect class="papel" x="82" y="174" width="190" height="34" rx="7"/>
+      <rect class="ln" pathLength="1" style="--d:1.5" x="82" y="174" width="190" height="34" rx="7"/>
+      <text class="t-sub" x="94" y="197" style="--d:1.8">referencias</text>
+      <rect class="botao" x="82" y="218" width="190" height="34" rx="7" style="--d:1.7"/>
+      <text class="t-sub" x="94" y="241" style="--d:2.0; fill:#fff">videos-prontos</text>
+      <text class="t-nota" x="288" y="153" style="--d:2.1">entra</text>
+      <text class="t-nota" x="288" y="241" style="--d:2.2">sai</text>
+    </svg>
+    <span class="carimbo" aria-hidden="true"><b>Seu editor</b><small>na sua pasta</small></span>
+  </div>
+</header>
+
+<div class="duo uno">
+  <div class="recebe">
+    <span class="hand" style="font-size:28px">o que você recebe</span>
+    <h2>3 prompts e um estilo</h2>
+    <ul class="rec-list">
+      <li><b>Prompt 1: instalar as ferramentas</b><span>Ele confere o que você já tem, instala só o que faltar e testa tudo com um vídeo curto.</span></li>
+      <li><b>Prompt 2: travar o seu estilo</b><span>Ele estuda de 3 a 5 vídeos de referência, anota ritmo, legenda, som, zoom e transições com número e escreve o <code>estilo.md</code>.</span></li>
+      <li><b>Prompt 3: editar o vídeo</b><span>Corta pausas e erros, põe legenda palavra por palavra, efeitos e telas, e mostra um storyboard antes de renderizar.</span></li>
+      <li><b>O estilo de edição deste vídeo</b><span>Um <code>estilo.md</code> pronto para baixar. Use o meu, ou deixe o prompt 2 criar o seu.</span></li>
+    </ul>
+  </div>
+</div>
+
+<section id="passos">
+  <div class="pass-head">
+    <span class="hand" style="font-size:28px">a preparação</span>
+    <h2>4 passos</h2>
+  </div>
+  <div class="antes">
+    <b>Antes de começar</b>
+    <p>O Claude Code precisa de um plano pago do Claude. As ferramentas que ele instala (ffmpeg, whisper.cpp, HyperFrames e Herk Edit Kit) são grátis.</p>
+  </div>
+  <div class="passos">
+    <div class="passo"><span class="n">1</span>
+      <div class="body">
+        <h3>Baixar o app do Claude</h3>
+        <p>Instale o app do Claude para computador. Dentro dele fica o Claude Code, que vai editar os vídeos.</p>
+        <div><a class="btn btn-line" href="https://claude.com/download" target="_blank" rel="noopener">Baixar o app do Claude</a></div>
+      </div></div>
+    <div class="passo"><span class="n">2</span>
+      <div class="body">
+        <h3>Criar a pasta do editor</h3>
+        <p>No computador, crie uma pasta chamada <strong>editor de vídeo com IA</strong>. Dentro dela, 3 pastas: <code>video-bruto</code>, <code>referencias</code> e <code>videos-prontos</code>.</p>
+      </div></div>
+    <div class="passo"><span class="n">3</span>
+      <div class="body">
+        <h3>Abrir um chat novo e escolher a pasta</h3>
+        <p>No app do Claude, abra um <strong>chat novo no Claude Code</strong>, escolha <strong>Local</strong> e selecione a pasta <strong>editor de vídeo com IA</strong>. Ele só mexe no que está nessa pasta.</p>
+      </div></div>
+    <div class="passo"><span class="n">4</span>
+      <div class="body">
+        <h3>Colar os 3 prompts, um de cada vez</h3>
+        <p>Na ordem: o <a href="#p1-bloco">1 instala as ferramentas</a>, o <a href="#p2-bloco">2 trava o seu estilo</a> e o <a href="#p3-bloco">3 edita o vídeo</a>. Antes do 3, ponha o <code>estilo.md</code> na pasta e o vídeo que quer editar em <code>video-bruto</code>.</p>
+      </div></div>
+  </div>
+</section>
+
+<section class="bloco" id="p1-bloco">
+  <span class="hand" style="font-size:28px">o primeiro prompt</span>
+  <h2 class="sec-h" style="margin-top:8px">Instalar as ferramentas</h2>
+  <p class="sec-s">Cole no chat novo. Ele explica cada passo e, se pedir senha do computador, quem digita é você.</p>
+  <div class="cod">
+    <div class="cod-sc">
+      <div class="cod-hd"><span>prompt-1-instalar.txt · role para ver tudo</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p1">Copiar o prompt 1</button></div>
+<pre id="p1">Quero editar vídeo aqui nesta pasta. Confere o que já tenho no computador e instala só o que faltar, me explicando cada passo em linguagem simples (se pedir senha, eu mesmo digito):
+- ffmpeg (corta e junta o vídeo)
+- whisper.cpp (transcreve a fala aqui no computador, sem mandar pra nuvem)
+- HyperFrames, pra animação e legenda: github.com/heygen-com/hyperframes
+- Herk Edit Kit, pra cortar pausa e erro de quem fala: github.com/nateherkai/herk-edit-kit
+No fim, testa tudo com um vídeo curto de exemplo e me diz se ficou pronto.</pre>
+    </div>
+  </div>
+</section>
+
+<section class="bloco" id="p2-bloco">
+  <span class="hand" style="font-size:28px">o segundo prompt</span>
+  <h2 class="sec-h" style="margin-top:8px">Travar o seu estilo de edição</h2>
+  <p class="sec-s">Troque o trecho entre colchetes pelos links de 3 a 5 vídeos de edição que você gosta. Ele baixa para estudar e escreve o <code>estilo.md</code>. Se quiser o estilo deste vídeo, pule este e use o arquivo logo abaixo.</p>
+  <div class="cod">
+    <div class="cod-sc">
+      <div class="cod-hd"><span>prompt-2-estilo.txt · role para ver tudo</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p2">Copiar o prompt 2</button></div>
+<pre id="p2">Estuda o estilo de edição destes vídeos: [cole aqui de 3 a 5 links, de outro criador ou seus].
+Anota com número: ritmo dos cortes, legenda (fonte, tamanho, cor, posição, quantas palavras por vez), efeitos sonoros, zoom, transições e como as telas entram.
+Monta uma folha de estilo no arquivo estilo.md nesta pasta, pra usar em toda edição daqui pra frente.</pre>
+    </div>
+  </div>
+</section>
+
+
+<section class="bloco" id="estilo">
+  <span class="hand" style="font-size:28px">o estilo deste vídeo</span>
+  <h2 class="sec-h" style="margin-top:8px">O estilo.md para baixar</h2>
+  <p class="sec-s">Uma folha de estilo pronta, em vídeo vertical 1080×1920. Baixe e ponha dentro da pasta <strong>editor de vídeo com IA</strong>: o prompt 3 usa esse arquivo.</p>
+  <ul class="rec-list">
+    <li><b>Formato e fundo</b><span>30 fps. Fundo claro e quente em degradê, com luz suave. Duração = fim da voz + 2,4 s.</span></li>
+    <li><b>Pessoa e título</b><span>Pessoa a 85% da tela, sem cartão nem borda. Título com 2 linhas: Inter preta e Georgia itálica com degradê laranja e âmbar.</span></li>
+    <li><b>Janela e telas reais</b><span>Janela de Mac com o print real ampliado. Terminal com fonte de 40 a 52 px. Sem print real, sem tela inventada.</span></li>
+    <li><b>Legenda</b><span>1 ou 2 palavras por vez, 78 px, e a palavra-chave em itálico com degradê. Troca em corte seco.</span></li>
+    <li><b>Grifo e movimento</b><span>Cursor de Mac e contorno laranja, nunca marca-texto amarelo. Entrada em 0,4 s e zoom lento de 1,00 a 1,06.</span></li>
+    <li><b>Fecho (CTA)</b><span>“Comenta” e a palavra numa pílula clicada pelo cursor. Depois da voz, entra o @ do perfil.</span></li>
+  </ul>
+  <div class="estilo-acoes">
+    <a class="btn btn-pen" href="midia/estilo.md" download="estilo.md">Baixar o estilo.md</a>
+    <a class="btn btn-line" href="midia/prompts.txt" download="prompts.txt">Baixar os 3 prompts (.txt)</a>
+  </div>
+</section>
+
+<section class="bloco" id="p3-bloco">
+  <span class="hand" style="font-size:28px">o terceiro prompt</span>
+  <h2 class="sec-h" style="margin-top:8px">Editar o vídeo</h2>
+  <p class="sec-s">Com o <code>estilo.md</code> na pasta e o vídeo em <code>video-bruto</code>. Ele mostra o storyboard antes de renderizar: confira as cenas e só então deixe seguir.</p>
+  <div class="cod">
+    <div class="cod-sc">
+      <div class="cod-hd"><span>prompt-3-editar.txt · role para ver tudo</span><button class="btn btn-pen btn-copiar" type="button" data-copy-from="p3">Copiar o prompt 3</button></div>
+<pre id="p3">Edita o vídeo que está na pasta video-bruto seguindo o estilo.md:
+corta as pausas e os erros sem comer nenhuma palavra, coloca legenda palavra por palavra, efeitos sonoros e as telas do estilo.
+Antes de renderizar, me mostra um storyboard com as cenas pra eu revisar.
+Salva o vídeo pronto na pasta videos-prontos.</pre>
+    </div>
+  </div>
+</section>
+
+
+<section class="bloco" id="ferramentas">
+  <span class="hand" style="font-size:28px">o que o prompt 1 instala</span>
+  <h2 class="sec-h" style="margin-top:8px">As ferramentas, todas grátis</h2>
+  <ul class="ferr">
+    <li><b>HyperFrames</b> <span>animação e legenda, licença Apache-2.0</span><br><a href="https://github.com/heygen-com/hyperframes" target="_blank" rel="noopener">github.com/heygen-com/hyperframes</a></li>
+    <li><b>Herk Edit Kit</b> <span>corta pausa e erro de quem fala, licença MIT</span><br><a href="https://github.com/nateherkai/herk-edit-kit" target="_blank" rel="noopener">github.com/nateherkai/herk-edit-kit</a></li>
+    <li><b>ffmpeg</b> <span>corta e junta o vídeo</span><br><a href="https://ffmpeg.org/" target="_blank" rel="noopener">ffmpeg.org</a></li>
+    <li><b>whisper.cpp</b> <span>transcreve a fala no seu computador</span><br><a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">github.com/ggml-org/whisper.cpp</a></li>
+  </ul>
+
+  <div class="avisos">
+    <span class="tape"></span>
+    <h3>Leia antes de usar</h3>
+    <ul>
+      <li>O Claude Code precisa de um plano pago do Claude. As ferramentas acima são grátis.</li>
+      <li>O prompt 1 instala programas no seu computador e o 2 baixa vídeos para estudar. Leia o que ele propõe antes de aceitar.</li>
+      <li>Estude o estilo de um vídeo, nunca copie a marca, o texto ou a voz de outra pessoa.</li>
+      <li>O Claude Code erra: confira o storyboard e o vídeo pronto antes de postar.</li>
+    </ul>
+  </div>
+</section>
+
+<aside class="convite">
+  <span class="hand">se quiser pronto</span>
+  <h2>Quer a IA fazendo esse trabalho na sua empresa?</h2>
+  <p>Eu monto sistemas de IA sob medida que fazem o trabalho sozinhos, com você aprovando o que importa.</p>
+  <a class="btn btn-light" href="https://eusoumatheus.com.br/#oferta">Ver o sob medida</a>
+  <a class="sec" href="https://eusoumatheus.com.br/gratis/">ou os outros materiais grátis</a>
+</aside>
+
+<footer>Feito por Matheus · <a href="https://www.instagram.com/eusoumathheus/" target="_blank" rel="noopener">@eusoumathheus</a> · <a href="https://eusoumatheus.com.br/">eusoumatheus.com.br</a></footer>
+</div>
+</div>
+<script>
+(function () {
+  var d = document;
+  function visivel(el, fn) {
+    if (!el) return;
+    if (!('IntersectionObserver' in window)) return fn();
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); fn(); } }, { threshold: .3 });
+    io.observe(el);
+  }
+  var box = d.getElementById('cena-box');
+  visivel(box, function () { box.classList.add('go'); });
+  function copiar(txt) {
+    function fb() { var a = d.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; d.body.appendChild(a); a.select(); try { d.execCommand('copy'); } catch (e) {} d.body.removeChild(a); }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).catch(fb);
+    fb();
+  }
+  d.querySelectorAll('[data-copy-from]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      copiar(d.getElementById(b.getAttribute('data-copy-from')).textContent.trim());
+      var o = b.getAttribute('data-o') || b.textContent; b.setAttribute('data-o', o);
+      b.textContent = 'Copiado'; clearTimeout(b._t);
+      b._t = setTimeout(function () { b.textContent = o; }, 1600);
+    });
+  });
+})();
+</script>
