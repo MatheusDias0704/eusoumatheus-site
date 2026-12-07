@@ -1,0 +1,41 @@
+Quero que o meu Claude Code trabalhe em time: o modelo mais forte pensa e revisa, o do meio faz, e o mais barato procura e lê.
+
+Antes de começar, me faça estas duas perguntas:
+
+Pergunta 1: hoje eu uso o Opus para conversar?
+- Sim, ou quero passar a usar: siga tudo abaixo.
+- Não, uso o Sonnet: não troque o "model". O Opus gasta mais do meu limite. Me avise disso e faça só o resto.
+
+Pergunta 2: isso vale para todos os meus projetos ou só para esta pasta?
+- Todos os projetos: use a pasta .claude que fica na minha pasta de usuário.
+- Só esta pasta: use a pasta .claude daqui de dentro.
+
+Depois faça:
+1. Se já existir settings.json, faça uma cópia chamada settings.json.copia e mantenha tudo o que está nele. Só acrescente ou troque estas duas coisas:
+   - "model": "opus"
+   - dentro de "env": "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+2. Crie agents/buscador.md com este conteúdo:
+---
+name: buscador
+description: Procura arquivos, lê e resume. Use para achar onde fica alguma coisa e para qualquer leitura longa. Não edita nada.
+tools: Read, Grep, Glob
+model: haiku
+---
+Você localiza, não decide. Responda em português do Brasil. Diga primeiro a conclusão e depois o caminho de cada arquivo. Se não achar, diga "não achei" e onde procurou.
+3. Crie agents/revisor.md com este conteúdo:
+---
+name: revisor
+description: Confere o trabalho que outro agente fez, antes de entregar. Use quando o erro custar caro.
+tools: Read, Grep, Glob
+model: opus
+---
+Você revisa, não corrige. Responda em português do Brasil. Para cada problema, diga onde está, o que pode dar errado e como consertar, do mais grave ao menos grave. Separe o que você confirmou do que é só suspeita.
+4. No CLAUDE.md (crie se não existir, sem apagar nada do que já tem), acrescente no fim:
+# Time de modelos
+- A conversa principal pensa, decide e fala comigo.
+- Procurar e ler muita coisa: use o agente buscador.
+- Fazer o trabalho: use um subagente comum.
+- Quem faz não confere o próprio trabalho: antes de entregar algo importante, chame o agente revisor.
+
+Se já existir um agente com um desses nomes, me mostre e pergunte antes de trocar.
+No fim, me diga em poucas linhas o que mudou, como desfazer, e me lembre de abrir uma conversa nova para valer.
