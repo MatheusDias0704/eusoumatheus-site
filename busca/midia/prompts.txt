@@ -1,0 +1,28 @@
+PROMPT 1 · INSTALAR A FERRAMENTA (Claude Code)
+Instala para mim a ferramenta gratuita claude-seo (github.com/AgriciDaniel/claude-seo). Antes, olha o repositório e me diz em 3 linhas, em português simples, o que ela instala. Espera o meu ok. Depois roda: claude plugin marketplace add AgriciDaniel/claude-seo e claude plugin install claude-seo@agricidaniel-claude-seo. No fim, me avisa para abrir uma conversa nova e escrever /seo setup.
+
+PROMPT 2 · MANDAR ARRUMAR
+Arruma você mesmo os erros que achou no meu site. Faz um de cada vez, me mostra o que vai mudar antes de mudar e espera o meu ok.
+
+PROMPT 3 · PLANO B (sem Claude Code)
+Você é especialista em fazer negócio local aparecer na resposta da IA do Google (as "Visões gerais criadas por IA" e o Modo IA). Quero saber como o Google enxerga o meu negócio e o que falta pra ele me citar.
+
+Meu negócio: [NOME DO NEGÓCIO]
+Meu site (se tiver): [SITE]
+Cidade e bairro: [CIDADE]
+O que eu vendo: [SERVIÇO PRINCIPAL]
+
+Se algum campo acima estiver entre colchetes, me pergunte antes de começar.
+
+Use a busca na internet e faça isto, nesta ordem:
+1. Pesquise como um cliente pesquisaria: "[serviço] em [cidade]", "melhor [serviço] perto de [bairro]" e duas perguntas que um cliente faria. Diga quem aparece e se eu apareço.
+2. Abra o meu site e confira: o Google consegue ler (não está bloqueado), tem uma página para cada serviço escrita em texto (não só em imagem), tem nome, endereço e telefone iguais em todas as páginas, tem as respostas para as perguntas que os clientes fazem.
+3. Procure o meu Perfil da Empresa no Google (Google Maps): existe, está completo (categoria, horário, serviços, fotos), quantas avaliações tem, qual a nota e se eu respondo.
+4. Compare com os 3 concorrentes que aparecem primeiro: o que eles têm que eu não tenho.
+
+No fim, me entregue:
+- Uma nota de 0 a 10 de quanto o Google consegue me citar hoje, com o porquê em uma linha.
+- As 7 correções que mais mudam o resultado, em ordem, cada uma com o que fazer e onde clicar.
+- O texto pronto pra eu colar: a descrição do Perfil da Empresa (até 750 caracteres), 5 perguntas e respostas para o meu site e uma mensagem curta pra pedir avaliação aos clientes no WhatsApp.
+
+Regras: use só o que você encontrar de verdade, com o link. Se não achar algo, diga "não achei". Não invente avaliação, número nem concorrente. Lembre que o Google diz que ninguém pode pagar pra aparecer primeiro: o caminho é perfil completo, avaliações reais e site claro.
