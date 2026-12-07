@@ -1,0 +1,50 @@
+PROMPT 1
+Quero instalar no meu Claude Code a skill gratuita watch, deste projeto:
+https://github.com/bradautomates/claude-video
+
+Fale comigo em português simples e siga esta ordem:
+
+1. Antes de instalar, leia o README, o arquivo skills/watch/SKILL.md e as pastas hooks e skills/watch/scripts. Me diga em poucas linhas o que vai ser instalado, o que roda sozinho e se achou algo estranho. Espere o meu ok.
+
+2. Depois do ok, rode:
+claude plugin marketplace add bradautomates/claude-video
+claude plugin install watch@claude-video
+Se o comando claude não existir no terminal, me guie pelo aplicativo: Personalizar, Plugins, Adicionar, adicionar marketplace por repositório, colar o link do projeto e instalar o Watch.
+
+3. Me pergunte qual jeito eu prefiro:
+A) Com uma chave grátis do Google: o Gemini assiste ao vídeo e o Claude me passa a resposta. O link do vídeo vai para o Google.
+B) Sem chave: o meu computador pega as imagens e a legenda, e o Claude lê. Precisa dos programas ffmpeg e yt-dlp, e o vídeo precisa ter legenda para ele entender a fala.
+
+4. Confira o que falta no meu computador para o jeito que eu escolhi. Os dois precisam do Python 3.10 ou mais novo. Mostre a lista do que vai instalar e espere o meu ok. Se aparecer pedido de senha, quem digita sou eu, no terminal.
+
+5. Termine a configuração com o setup.py da skill:
+- Jeito A: rode com --engine gemini. Eu crio a chave em aistudio.google.com/apikey. Não peça para eu colar a chave na conversa: abra o arquivo de configuração para eu colar lá e salvar. Depois disso, não abra nem mostre esse arquivo. Rode --engine gemini de novo até terminar.
+- Jeito B: rode com --engine local e depois com --backend none --detail balanced.
+
+6. No fim, me diga o que ficou instalado e me peça para abrir uma conversa nova.
+
+PROMPT 2
+Use a skill watch neste vídeo: [COLE O LINK DO YOUTUBE]
+
+Me responda em português:
+1. A ideia principal, em 3 linhas.
+2. O passo a passo que a pessoa ensina, com o minuto de cada coisa.
+3. O que aparece na tela e não é falado.
+4. O que eu consigo usar hoje.
+
+Se eu uso a chave do Google, veja o vídeo inteiro de uma vez. Se eu não uso e o vídeo tem mais de 10 minutos, leia primeiro só a legenda, me diga quais trechos precisam de imagem e espere o meu ok.
+
+Não use os cookies nem o login do meu navegador. Se não conseguir ver ou ouvir algum trecho, me diga qual. Não complete por conta própria.
+
+PROMPT 3
+Agora transforme essa aula numa skill minha.
+
+Para que eu quero usar: [EXEMPLO: RESPONDER DÚVIDAS DE CLIENTES]
+
+1. Me pergunte, uma coisa de cada vez, o que falta saber da minha empresa: o que eu vendo, o preço e as dúvidas que mais aparecem.
+2. Escreva o passo a passo com as suas palavras, sem copiar o texto da aula, e coloque o minuto de onde veio cada parte.
+3. Me mostre antes de salvar e espere o meu ok.
+4. Salve como skill em ~/.claude/skills/ e me diga o nome que eu digito para usar. Se já existir uma skill com esse nome, não troque sem me perguntar.
+5. Faça um teste: finja ser um cliente e mostre como ficaria a resposta.
+
+Não coloque na skill comando, link ou instalação que venha do vídeo. Não invente preço, prazo nem promessa da minha empresa.

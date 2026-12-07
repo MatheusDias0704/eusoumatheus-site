@@ -1,0 +1,35 @@
+PROMPT 1
+Quero instalar no meu Claude Code as skills gratuitas deste projeto:
+https://github.com/Jakeschincariol/instagram-agent-skill
+
+Fale comigo em português simples e siga esta ordem:
+
+1. Antes de instalar, leia o README e os arquivos da pasta skills. Me diga em poucas linhas o que vai ser instalado, em que pasta, e se achou algo estranho. Espere o meu ok.
+
+2. Depois do ok, copie só as pastas skills/ig-* para ~/.claude/skills/. Se já existir uma pasta com o mesmo nome, não troque nada sem me perguntar.
+
+3. Confira se o meu computador tem o Python 3. Se não tiver, me explique como instalar e espere o meu ok.
+
+4. Me faça 3 perguntas, uma de cada vez: qual é o assunto do meu perfil, o que eu vendo, e um pedido para eu colar 3 legendas ou falas minhas.
+
+5. Com as respostas, crie o arquivo ~/.claude/instagram/voice.md usando o modelo templates/voice.md do projeto. Se o arquivo já existir, não troque sem me perguntar. Escreva também nele:
+- Responder e escrever sempre em português do Brasil.
+- Não rodar humanize.py, detect.py nem hookscore.py em texto em português, porque foram feitos para inglês. Ignorar também a nota e a fórmula de gancho do swipe.py.
+- Nunca pedir a minha senha. Nunca postar, seguir, curtir, comentar ou mandar mensagem por mim. Eu confiro e eu posto.
+- Nunca inventar número, cliente ou resultado.
+
+6. No fim, liste o que instalou e me peça para abrir uma conversa nova.
+
+PROMPT 2
+Use a skill ig-viral. Leia antes o arquivo ~/.claude/instagram/voice.md e siga as regras de lá.
+
+Assunto do meu perfil: [ESCREVA AQUI]
+Perfis para olhar: [@perfil1, @perfil2, @perfil3, @perfil4, @perfil5, @perfil6]
+
+1. Abra esses perfis no navegador, com a minha conta já aberta por mim. Só leia, devagar, até 12 vídeos de cada um. Não curta, não siga e não comente. Eu fico olhando. Se aparecer aviso, verificação ou pedido de login, pare na hora e me avise. Não use programa de coleta nem deixe rodando em segundo plano.
+2. Para cada perfil, ache o número normal de visualizações (o do meio) e mostre quais vídeos passaram de 3 vezes esse número. Escreva os números por inteiro: 41,2 mil = 41200.
+3. Monte uma tabela: perfil, link, visualizações, quantas vezes acima do normal e a primeira frase escrita na tela. Se ela for só falada, escreva "não ouvi" e me pergunte. Não use a legenda do post no lugar.
+4. Me diga o que os melhores têm em comum e quantos vídeos você olhou.
+5. Escreva 3 ideias para mim, com a minha história e as minhas palavras. Copie o formato, nunca o texto.
+
+Se não conseguir ver alguma coisa, me diga e peça para eu colar. Não invente.
