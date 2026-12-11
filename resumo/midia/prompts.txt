@@ -1,0 +1,11 @@
+PEDIDO 1
+Faz um doomscroll sobre [seu concorrente] nas últimas 24 horas.
+
+Responda em português. Se o treg ainda não estiver configurado, me diga o que falta e espere o meu ok antes de instalar qualquer coisa.
+
+No fim, me conte de quais redes vieram os posts, quantos você leu e quanto a execução custou.
+
+PEDIDO 2
+Agende esse mesmo doomscroll para rodar todo dia às 8h, guardando os links que já me mostrou, para eu receber só o que apareceu desde a última vez.
+
+Antes de criar a tarefa, me explique como ela vai rodar e espere o meu ok.
