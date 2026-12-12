@@ -1,0 +1,13 @@
+PEDIDO 1
+Quero puxar dados de um site que permite isso. Use o Reverse API Engineer.
+
+Site: [COLE O ENDEREÇO DO SITE]
+O que eu quero: [por exemplo: todas as vagas da página de empregos, com título, cidade e link]
+
+Faça assim:
+1. Abra o site, navegue como uma pessoa faria e grave o tráfego (HAR).
+2. Ache os pedidos que o próprio site faz pro servidor e que trazem esses dados.
+3. Escreva um cliente em Python que chama esses pedidos direto, devolve os dados organizados e tem um exemplo de uso.
+4. Antes de rodar, me mostre o que o código faz.
+
+Não use login nem senha que não sejam meus. Pare se o site proibir coleta automática.
