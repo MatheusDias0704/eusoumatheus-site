@@ -263,7 +263,10 @@ a { color: inherit; }
 
 /* ===== v2 (13/12): uma imagem em cada link e muita animação ===== */
 @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.card.first { margin-top: 26px; }
+.card.first { margin-top: 14px; }
+.lbl { margin: 18px 0 0; display: flex; align-items: center; gap: 12px; font: 900 15px/1 var(--f-display); font-stretch: 125%; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); }
+.lbl::before, .lbl::after { content: ""; flex: 1; height: 2px; background: var(--ink); transform-origin: center; animation: grow .9s var(--ease) both .6s; }
+@keyframes grow { from { transform: scaleX(0); } }
 .card:nth-of-type(even) { transform: rotate(.8deg); }
 .card .thumb img { animation: kb 12s ease-in-out infinite alternate; }
 @keyframes kb { from { transform: scale(1); } to { transform: scale(1.09) translate(-2%, -1.5%); } }
@@ -297,6 +300,7 @@ a { color: inherit; }
 .js .rv.late { animation: none; opacity: 0; translate: 0 40px; rotate: -3deg; transition: opacity .7s var(--ease), translate .8s cubic-bezier(.2, 1.4, .4, 1), rotate .8s var(--ease); }
 .js .rv.late.in { opacity: 1; translate: 0 0; rotate: 0deg; }
 @media (prefers-reduced-motion: reduce) {
+  .lbl::before, .lbl::after { animation: none; }
   .card .thumb img, .card .thumb::after, .card .go svg, .igc .follow, .ment::before, .igc .av::before, .live::before, .avatar { animation: none; }
   .js .rv.late { opacity: 1; translate: 0 0; rotate: 0deg; transition: none; }
 }
@@ -349,7 +353,6 @@ a { color: inherit; }
 
   <a class="lk card site first rv" style="--i:1" href="/">
     <span class="tape" aria-hidden="true"></span>
-    <span class="tag" aria-hidden="true">comece por aqui ↘</span>
     <div class="thumb"><img src="midia/compartilhar.jpg" alt="Eu tirei R$ 1,6 milhão por ano de gasto de uma empresa usando IA"></div>
     <div class="row">
       <div><div class="t">Veja tudo que eu já coloquei pra rodar</div><div class="s">o caso de R$ 1,6 milhão e o que eu construí</div></div>
@@ -358,7 +361,6 @@ a { color: inherit; }
   </a>
 
   <a class="lk card ment rv" style="--i:2" href="/mentoria/">
-    <span class="tag" aria-hidden="true">aprenda comigo ↘</span>
     <div class="thumb"><img src="midia/mentoria.jpg" alt="Eu te ensino a montar sistemas de IA que você consegue vender"></div>
     <div class="row">
       <div><div class="t">Mentoria individual</div><div class="s">aprenda a montar sistemas de IA que você vende</div></div>
@@ -366,7 +368,7 @@ a { color: inherit; }
     </div>
   </a>
 
-  <p class="sub hand rv" style="--i:3">ou instale um pronto hoje:</p>
+  <h2 class="lbl rv" style="--i:3"><span>Meus produtos</span></h2>
   <div class="duo">
     <a class="lk prod rv" style="--i:4" href="/fabricadevideosdeia/">
       <span class="tape" aria-hidden="true"></span>
