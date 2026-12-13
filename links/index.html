@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta property="og:title" content="Links do Matheus · sistemas de IA sob medida">
-<meta property="og:description" content="Eu tirei R$ 500 mil de gasto de uma empresa usando IA. O site, o WhatsApp, a Fábrica e o Clipador.">
+<meta property="og:description" content="Eu tirei R$ 1,6 milhão por ano de gasto de uma empresa usando IA. O site, a mentoria, a Fábrica e o Clipador.">
 <meta property="og:image" content="https://eusoumatheus.com.br/links/midia/compartilhar.jpg">
 <meta property="og:url" content="https://eusoumatheus.com.br/links/">
 <meta property="og:type" content="website">
@@ -72,12 +72,13 @@ fbq('track', 'PageView');
   function pronto() {
     var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
     function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    var nomes = titulos.map(nome); // guarda os nomes antes de qualquer efeito mexer nas letras
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (!e.isIntersecting) return;
           var i = titulos.indexOf(e.target);
-          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nomes[i] }, "s" + i);
           io.unobserve(e.target);
         });
       }, { threshold: 0.6 });
@@ -87,9 +88,9 @@ fbq('track', 'PageView');
       var a = ev.target.closest && ev.target.closest("a, button");
       if (!a) return;
       var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
-      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      if (!/quero|mentoria/i.test(txt) && !/pay\.kiwify|wa\.me\//.test(a.href || "")) return;
       var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
-      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nomes[i]; });
       if (a.closest(".barra")) sec = "barra fixa";
       manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
     }, true);
@@ -99,6 +100,10 @@ fbq('track', 'PageView');
 </script>
 <noscript><img height="1" width="1" style="display:none" alt=""
 src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<!-- Microsoft Clarity (projeto eusoumatheus.com.br, 13/12/2026): mapa de calor, até onde rolam e gravações. Esconde o que a pessoa digita. -->
+<script>
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zslm6w4r3h");
+</script>
 <title>Links do Matheus · sistemas de IA</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -299,22 +304,22 @@ a { color: inherit; }
       <svg class="ring draw" viewBox="0 0 144 144" fill="none" stroke="#6b2fe2" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M72 4 C 112 3, 141 32, 140 72 C 139 113, 110 141, 70 140 C 30 139, 3 110, 4 70 C 5 34, 34 6, 80 6"/></svg>
     </div>
     <p class="name">Matheus</p>
-    <p class="role">Sistemas de IA sob medida</p>
-    <p class="claim">Eu tirei <b>R$ 500 mil<svg class="draw" viewBox="0 0 400 140" preserveAspectRatio="none" fill="none" stroke="#6b2fe2" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path pathLength="1" style="animation-delay:.8s" d="M200 10 C 330 6, 396 40, 388 76 C 380 118, 270 134, 190 130 C 100 127, 10 112, 12 70 C 14 30, 110 12, 214 14"/></svg></b> de gasto de uma empresa usando IA.</p>
+    <p class="role">Sistemas de IA · mentoria individual</p>
+    <p class="claim">Eu tirei <b>R$ 1,6 milhão<svg class="draw" viewBox="0 0 400 140" preserveAspectRatio="none" fill="none" stroke="#6b2fe2" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path pathLength="1" style="animation-delay:.8s" d="M200 10 C 330 6, 396 40, 388 76 C 380 118, 270 134, 190 130 C 100 127, 10 112, 12 70 C 14 30, 110 12, 214 14"/></svg></b> por ano de gasto de uma empresa usando IA.</p>
   </header>
 
   <a class="lk site rv" style="--i:1" href="/">
     <span class="tape" aria-hidden="true"></span>
     <span class="tag" aria-hidden="true">comece por aqui ↘</span>
-    <div class="thumb"><img src="midia/compartilhar.jpg" alt="Eu tirei R$ 500 mil de gasto de uma empresa usando IA"></div>
+    <div class="thumb"><img src="midia/compartilhar.jpg" alt="Eu tirei R$ 1,6 milhão por ano de gasto de uma empresa usando IA"></div>
     <div class="row">
-      <div><div class="t">Veja tudo que eu já coloquei pra rodar</div><div class="s">casos, sistemas e quem já usa</div></div>
+      <div><div class="t">Veja tudo que eu já coloquei pra rodar</div><div class="s">o caso de R$ 1,6 milhão e o que eu construí</div></div>
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </div>
   </a>
 
-  <a class="lk wpp rv" style="--i:2" href="https://wa.me/5521966452854?text=Oi%20Matheus%2C%20vim%20pelo%20link%20da%20bio%20e%20quero%20um%20sistema%20de%20IA%20sob%20medida" target="_blank" rel="noopener">
-    <div><div class="t">Quero um sistema desses</div><div class="s">fala comigo no WhatsApp</div></div>
+  <a class="lk wpp rv" style="--i:2" href="/mentoria/">
+    <div><div class="t">Mentoria individual</div><div class="s">aprenda a montar sistemas de IA que você vende</div></div>
     <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
   </a>
 

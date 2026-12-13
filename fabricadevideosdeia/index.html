@@ -72,12 +72,13 @@ fbq('track', 'PageView');
   function pronto() {
     var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
     function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    var nomes = titulos.map(nome); // guarda os nomes antes de qualquer efeito mexer nas letras
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (!e.isIntersecting) return;
           var i = titulos.indexOf(e.target);
-          manda("ViuSecao", { secao: (i + 1) + ". " + nome(e.target) }, "s" + i);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nomes[i] }, "s" + i);
           io.unobserve(e.target);
         });
       }, { threshold: 0.6 });
@@ -87,9 +88,9 @@ fbq('track', 'PageView');
       var a = ev.target.closest && ev.target.closest("a, button");
       if (!a) return;
       var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
-      if (!/quero/i.test(txt) && !/pay\.kiwify/.test(a.href || "")) return;
+      if (!/quero|mentoria/i.test(txt) && !/pay\.kiwify|wa\.me\//.test(a.href || "")) return;
       var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
-      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nome(t); });
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nomes[i]; });
       if (a.closest(".barra")) sec = "barra fixa";
       manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
     }, true);
@@ -99,6 +100,10 @@ fbq('track', 'PageView');
 </script>
 <noscript><img height="1" width="1" style="display:none" alt=""
 src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<!-- Microsoft Clarity (projeto eusoumatheus.com.br, 13/12/2026): mapa de calor, até onde rolam e gravações. Esconde o que a pessoa digita. -->
+<script>
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zslm6w4r3h");
+</script>
 <title>Fábrica de Vídeos IA</title>
 <link rel="icon" type="image/svg+xml" href="midia/icone.svg">
 <meta name="claude:viewport-fit-sides" content="cover">
