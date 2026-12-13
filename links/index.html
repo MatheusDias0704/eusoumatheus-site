@@ -239,7 +239,7 @@ a { color: inherit; }
 .tape { position: absolute; width: 88px; height: 24px; background: var(--tape); z-index: 4; box-shadow: 0 1px 2px rgba(0,0,0,.08); mix-blend-mode: multiply; }
 .foot { text-align: center; display: grid; gap: 2px; margin-top: 18px; }
 .foot .sig { font-size: 52px; font-weight: 700; color: var(--ink); transform: rotate(-3deg); }
-.foot small { font: 800 12px/1.2 var(--f-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
+.foot small { font: 800 13px/1.2 var(--f-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
 
 /* rabiscos */
 .doodle { position: absolute; z-index: 2; pointer-events: none; color: var(--pen); opacity: .55; animation: bob 7s ease-in-out infinite; }
@@ -264,6 +264,8 @@ a { color: inherit; }
 /* ===== v2 (13/12): uma imagem em cada link e muita animação ===== */
 @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .card.first { margin-top: 14px; }
+.card .thumb img { aspect-ratio: 1200 / 470; object-position: center 34%; }
+.card.free .thumb img { object-position: center 0%; }
 .lbl { margin: 18px 0 0; display: flex; align-items: center; gap: 12px; font: 900 15px/1 var(--f-display); font-stretch: 125%; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); }
 .lbl::before, .lbl::after { content: ""; flex: 1; height: 2px; background: var(--ink); transform-origin: center; animation: grow .9s var(--ease) both .6s; }
 @keyframes grow { from { transform: scaleX(0); } }
@@ -363,7 +365,7 @@ a { color: inherit; }
   <a class="lk card ment rv" style="--i:2" href="/mentoria/">
     <div class="thumb"><img src="midia/mentoria.jpg" alt="Eu te ensino a montar sistemas de IA que você consegue vender"></div>
     <div class="row">
-      <div><div class="t">Mentoria individual</div><div class="s">aprenda a montar sistemas de IA que você vende</div></div>
+      <div><div class="t">Quero aprender a montar</div><div class="s">mentoria individual, só você e eu</div></div>
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </div>
   </a>
@@ -390,7 +392,7 @@ a { color: inherit; }
     <span class="tape" aria-hidden="true"></span>
     <div class="thumb"><img src="midia/gratis.jpg" alt="A página de materiais grátis" loading="lazy"></div>
     <div class="row">
-      <div><div class="t">Materiais grátis</div><div class="s">copia um prompt, cola e já funciona</div></div>
+      <div><div class="t">Pegar um material grátis</div><div class="s">copia um prompt, cola e já funciona</div></div>
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </div>
   </a>
