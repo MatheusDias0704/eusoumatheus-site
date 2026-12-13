@@ -180,20 +180,19 @@ a { color: inherit; }
 .lk:active { transform: scale(.985); }
 
 /* 1. site (destaque com thumb) */
-.site { margin-top: 26px; background: #fff; padding: 10px 10px 16px; box-shadow: 4px 10px 24px rgba(19, 18, 24, .14); transform: rotate(-.8deg); }
-.site:hover { transform: rotate(0) translateY(-3px); }
-.site .tape { top: -12px; left: 50%; transform: translateX(-50%) rotate(3deg); }
-.site .thumb { position: relative; overflow: hidden; border: 2px solid var(--ink); }
-.site .thumb img { width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; transition: transform .6s var(--ease); }
-.site:hover .thumb img { transform: scale(1.04); }
-.site .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 4px 0; }
-.site .t { font: 900 clamp(20px, 5.4vw, 24px)/1.02 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
-.site .s { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.card { background: #fff; padding: 10px 10px 16px; box-shadow: 4px 10px 24px rgba(19, 18, 24, .14); transform: rotate(-.8deg); }
+.card:hover { transform: rotate(0) translateY(-3px); }
+.card .tape { top: -12px; left: 50%; transform: translateX(-50%) rotate(3deg); }
+.card .thumb { position: relative; overflow: hidden; border: 2px solid var(--ink); }
+.card .thumb img { width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; transition: transform .6s var(--ease); }
+.card .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 4px 0; }
+.card .t { font: 900 clamp(20px, 5.4vw, 24px)/1.02 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.card .s { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
 .go { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; transition: background .2s var(--ease), transform .3s var(--ease); }
 .lk:hover .go { background: var(--pen); transform: rotate(-45deg); }
 .go svg { width: 20px; height: 20px; }
 .tag { position: absolute; z-index: 3; font-family: var(--f-hand); font-size: 25px; font-weight: 700; color: var(--pen); }
-.site .tag { left: -6px; top: -36px; transform: rotate(-6deg); }
+.card .tag { left: -6px; top: -36px; transform: rotate(-6deg); }
 
 /* 2. whatsapp */
 .wpp { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--pen); color: #fff; padding: 18px 18px 18px 20px; border-radius: 4px; box-shadow: 4px 6px 0 var(--ink); overflow: hidden; isolation: isolate; }
@@ -261,6 +260,46 @@ a { color: inherit; }
   .draw path { animation: none; stroke-dashoffset: 0; }
   .wpp::after, .doodle { animation: none; }
 }
+
+/* ===== v2 (13/12): uma imagem em cada link e muita animação ===== */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.card.first { margin-top: 26px; }
+.card:nth-of-type(even) { transform: rotate(.8deg); }
+.card .thumb img { animation: kb 12s ease-in-out infinite alternate; }
+@keyframes kb { from { transform: scale(1); } to { transform: scale(1.09) translate(-2%, -1.5%); } }
+.card .thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-130%); animation: shine 5s var(--ease) infinite; animation-delay: calc(var(--i) * .7s + 1.2s); pointer-events: none; }
+.card .go svg, .igc .follow { animation: nudge 2.6s var(--ease) infinite; }
+@keyframes nudge { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 4px 0; } 90% { translate: 0 0; } }
+.ment { background: var(--machine); color: var(--on-machine); isolation: isolate; transform: rotate(.8deg); }
+.ment::before { content: ""; position: absolute; inset: -3px; z-index: -1; background: conic-gradient(from var(--a), #3b6cff, #6b2fe2, #b59af6, #ff7a1a, #3b6cff); animation: spin 4s linear infinite; }
+.ment::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(360px circle at 90% 0%, rgba(107, 47, 226, .5), transparent 60%), var(--machine); }
+@keyframes spin { to { --a: 360deg; } }
+.ment .thumb { border-color: transparent; }
+.ment .s { color: var(--on-machine-2); }
+.ment .go { background: #fff; color: var(--pen); }
+.ment .tag { left: 4px; top: -38px; transform: rotate(-4deg); }
+.live { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 99px; background: rgba(16, 14, 23, .82); color: #fff; font: 800 12px/1 var(--f-display); font-stretch: 112%; text-transform: uppercase; letter-spacing: .03em; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff3b5c; animation: blink 1.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; transform: scale(.7); } }
+.igc { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 4px 6px 0 var(--ink); }
+.igc:hover { transform: translate(-2px, -2px); box-shadow: 6px 8px 0 var(--pen); }
+.igc .av { position: relative; flex: none; width: 64px; height: 64px; }
+.igc .av::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(from var(--a), #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75); animation: spin 3s linear infinite; }
+.igc .av > span { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--pen); border: 3px solid #fff; }
+.igc .av img { position: absolute; left: 50%; top: 4px; width: 132%; max-width: none; transform: translateX(-50%); }
+.igc .igt { flex: 1; min-width: 0; }
+.igc .t { font: 900 17px/1.1 var(--f-display); font-stretch: 112%; }
+.igc .s { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.igc .follow { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--pen); color: #fff; font: 800 14px/1 var(--f-display); font-stretch: 112%; text-transform: uppercase; }
+.avatar { animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { translate: 0 -6px; } }
+/* aparece ao rolar: cada cartão entra girando de leve */
+.js .rv.late { animation: none; opacity: 0; translate: 0 40px; rotate: -3deg; transition: opacity .7s var(--ease), translate .8s cubic-bezier(.2, 1.4, .4, 1), rotate .8s var(--ease); }
+.js .rv.late.in { opacity: 1; translate: 0 0; rotate: 0deg; }
+@media (prefers-reduced-motion: reduce) {
+  .card .thumb img, .card .thumb::after, .card .go svg, .igc .follow, .ment::before, .igc .av::before, .live::before, .avatar { animation: none; }
+  .js .rv.late { opacity: 1; translate: 0 0; rotate: 0deg; transition: none; }
+}
 </style>
 
 <script>document.documentElement.classList.add('js')</script>
@@ -305,10 +344,10 @@ a { color: inherit; }
     </div>
     <p class="name">Matheus</p>
     <p class="role">Sistemas de IA · mentoria individual</p>
-    <p class="claim">Eu tirei <b>R$ 1,6 milhão<svg class="draw" viewBox="0 0 400 140" preserveAspectRatio="none" fill="none" stroke="#6b2fe2" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path pathLength="1" style="animation-delay:.8s" d="M200 10 C 330 6, 396 40, 388 76 C 380 118, 270 134, 190 130 C 100 127, 10 112, 12 70 C 14 30, 110 12, 214 14"/></svg></b> por ano de gasto de uma empresa usando IA.</p>
+    <p class="claim">Eu tirei <b>R$ <span class="num" data-to="1.6">1,6</span> milhão<svg class="draw" viewBox="0 0 400 140" preserveAspectRatio="none" fill="none" stroke="#6b2fe2" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path pathLength="1" style="animation-delay:.8s" d="M200 10 C 330 6, 396 40, 388 76 C 380 118, 270 134, 190 130 C 100 127, 10 112, 12 70 C 14 30, 110 12, 214 14"/></svg></b> por ano de gasto de uma empresa usando IA.</p>
   </header>
 
-  <a class="lk site rv" style="--i:1" href="/">
+  <a class="lk card site first rv" style="--i:1" href="/">
     <span class="tape" aria-hidden="true"></span>
     <span class="tag" aria-hidden="true">comece por aqui ↘</span>
     <div class="thumb"><img src="midia/compartilhar.jpg" alt="Eu tirei R$ 1,6 milhão por ano de gasto de uma empresa usando IA"></div>
@@ -318,9 +357,13 @@ a { color: inherit; }
     </div>
   </a>
 
-  <a class="lk wpp rv" style="--i:2" href="/mentoria/">
-    <div><div class="t">Mentoria individual</div><div class="s">aprenda a montar sistemas de IA que você vende</div></div>
-    <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  <a class="lk card ment rv" style="--i:2" href="/mentoria/">
+    <span class="tag" aria-hidden="true">aprenda comigo ↘</span>
+    <div class="thumb"><img src="midia/mentoria.jpg" alt="Eu te ensino a montar sistemas de IA que você consegue vender"></div>
+    <div class="row">
+      <div><div class="t">Mentoria individual</div><div class="s">aprenda a montar sistemas de IA que você vende</div></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </div>
   </a>
 
   <p class="sub hand rv" style="--i:3">ou instale um pronto hoje:</p>
@@ -341,14 +384,19 @@ a { color: inherit; }
     </a>
   </div>
 
-  <a class="lk ig rv" style="--i:6" href="/gratis/">
-    <div><div class="t">Materiais grátis</div><div class="s">copia um prompt, cola e já funciona: atendente, roteiro, edição e mais</div></div>
-    <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  <a class="lk card free rv" style="--i:6" href="/gratis/">
+    <span class="tape" aria-hidden="true"></span>
+    <div class="thumb"><img src="midia/gratis.jpg" alt="A página de materiais grátis" loading="lazy"></div>
+    <div class="row">
+      <div><div class="t">Materiais grátis</div><div class="s">copia um prompt, cola e já funciona</div></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </div>
   </a>
 
-  <a class="lk ig rv" style="--i:7" href="https://instagram.com/eusoumathheus" target="_blank" rel="noopener">
-    <div><div class="t">@eusoumathheus</div><div class="s">os sistemas rodando, todo dia no Instagram</div></div>
-    <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  <a class="lk igc rv" style="--i:7" href="https://instagram.com/eusoumathheus" target="_blank" rel="noopener">
+    <span class="av" aria-hidden="true"><span><img src="midia/matheus.png" alt=""></span></span>
+    <div class="igt"><div class="t">@eusoumathheus</div><div class="s">os sistemas rodando, todo dia no Instagram</div></div>
+    <span class="follow">seguir</span>
   </a>
 
   <footer class="foot rv" style="--i:8">
@@ -386,8 +434,17 @@ a { color: inherit; }
     ctx.globalAlpha = 1;
   })(t0);
 
+
+  // cartões que ficam abaixo da tela entram quando a pessoa rola
+  const late = [...document.querySelectorAll('.rv')].filter(el => el.getBoundingClientRect().top > innerHeight * .92);
+  late.forEach(el => el.classList.add('late'));
+  const lio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); lio.unobserve(e.target); } }), { threshold: .2 });
+  late.forEach(el => lio.observe(el));
+  // o "1,6" conta de 0 até 1,6
+  const num = document.querySelector('.num');
+  if (num && !reduce) { const t0 = performance.now() + 500; (function tick(now) { const p = Math.max(0, Math.min(1, (now - t0) / 1300)), e = 1 - Math.pow(1 - p, 3); num.textContent = (1.6 * e).toFixed(1).replace('.', ','); if (p < 1) requestAnimationFrame(tick); })(t0); }
   // cartões inclinam um pouco com o dedo/mouse
-  if (!reduce) document.querySelectorAll('.site, .prod').forEach(card => {
+  if (!reduce) document.querySelectorAll('.card, .prod').forEach(card => {
     const base = getComputedStyle(card).transform;
     card.addEventListener('pointermove', e => {
       const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
