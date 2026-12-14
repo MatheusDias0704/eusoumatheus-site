@@ -107,7 +107,7 @@ src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></n
 (function () {
   var path = location.pathname.replace(/\/+$/, "/") || "/";
   var tipo = path === "/" ? "inicio" : path === "/mentoria/" ? "mentoria" : path === "/links/" ? "links" : path === "/gratis/" ? "gratis" :
-    /^\/(fabricadevideosdeia|clipadorcomia)\//.test(path) ? "produto" : /^\/(detox|calculadora)\//.test(path) ? "linkedin" : "material";
+    /^\/(fabricadevideosdeia|clipadorcomia)\//.test(path) ? "produto" : /^\/(detox|calculadora)\//.test(path) ? "linkedin" : /^\/proposta\//.test(path) ? "proposta" : "material";
   clarity("set", "tipo_pagina", tipo);
   clarity("set", "pagina", path);
   var q = new URLSearchParams(location.search);

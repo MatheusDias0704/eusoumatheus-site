@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="Felipe, a sua proposta de mentoria">
+<meta property="og:description" content="Do zero ao seu sistema de IA no ar. As 3 opções, feitas para você.">
+<meta property="og:image" content="https://eusoumatheus.com.br/proposta/felipe-lira-rz1p7/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/proposta/felipe-lira-rz1p7/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    var nomes = titulos.map(nome); // guarda os nomes antes de qualquer efeito mexer nas letras
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nomes[i] }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero|mentoria/i.test(txt) && !/pay\.kiwify|wa\.me\//.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nomes[i]; });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<!-- Microsoft Clarity (projeto eusoumatheus.com.br, 13/12/2026): mapa de calor, até onde rolam e gravações. Esconde o que a pessoa digita. -->
+<script>
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zslm6w4r3h");
+// Mapa do site no Clarity (14/12): cada página ganha um tipo e cada clique ganha um nome, para filtrar as gravações.
+(function () {
+  var path = location.pathname.replace(/\/+$/, "/") || "/";
+  var tipo = path === "/" ? "inicio" : path === "/mentoria/" ? "mentoria" : path === "/links/" ? "links" : path === "/gratis/" ? "gratis" :
+    /^\/(fabricadevideosdeia|clipadorcomia)\//.test(path) ? "produto" : /^\/(detox|calculadora)\//.test(path) ? "linkedin" : /^\/proposta\//.test(path) ? "proposta" : "material";
+  clarity("set", "tipo_pagina", tipo);
+  clarity("set", "pagina", path);
+  var q = new URLSearchParams(location.search);
+  if (q.get("utm_source")) clarity("set", "origem", q.get("utm_source") + (q.get("utm_content") ? " / " + q.get("utm_content") : ""));
+  function nomeDoClique(el) {
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(), href = el.getAttribute("href") || "";
+    if (/wa\.me\//.test(href)) return "whatsapp";
+    if (/pay\.kiwify|kiwify\.com/.test(href)) return "compra";
+    if (el.tagName === "BUTTON" && /copiar|copiad|copy/.test(txt)) return "copiou";
+    if (/\/mentoria\/?(#.*)?$/.test(href) || href === "#mentoria") return "mentoria";
+    if (/\/gratis\/?$/.test(href)) return "materiais_gratis";
+    if (/instagram\.com/.test(href)) return "instagram";
+    if (/linkedin\.com/.test(href)) return "linkedin";
+    if (/fabricadevideosdeia|clipadorcomia/.test(href)) return "produto";
+    if (/^#/.test(href)) return "pulou_na_pagina";
+    if (/^https?:\/\//.test(href) && href.indexOf(location.host) < 0) return "link_de_fora";
+    if (href) return "link_interno";
+    return el.tagName === "BUTTON" ? "botao" : "";
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest && ev.target.closest("a, button, summary");
+    if (!el) return;
+    var nome = el.tagName === "SUMMARY" ? "abriu_pergunta" : nomeDoClique(el);
+    if (!nome) return;
+    clarity("event", nome);
+    clarity("set", "ultimo_clique", (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40));
+  }, true);
+})();
+</script>
+<title>Proposta de mentoria · Felipe Lira</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@500;700&family=Silkscreen&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2f1ed;--grid:rgba(44,40,78,.085);--grid-major:rgba(44,40,78,.15);
+  --ink:#131218;--ink-2:#4b4957;--pen:#6b2fe2;--pen-deep:#3d1a8f;--pen-soft:#b59af6;
+  --machine:#100e17;--machine-2:#1c1928;--on-machine:#f0edfa;--on-machine-2:#a29db8;
+  --tape:rgba(236,226,178,.85);
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;--f-hand:"Caveat",cursive;
+  --f-pixel:"Silkscreen",monospace;--f-mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--f-display);color:var(--ink);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+.display{font-weight:900;font-stretch:125%;text-transform:uppercase;letter-spacing:-.015em;line-height:.93;margin:0}
+.h3{font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:17px;line-height:1.1;margin:30px 0 12px}
+.hand{font-family:var(--f-hand);color:var(--pen);font-weight:700;line-height:1.05}
+.lead{font-size:18px;line-height:1.5;margin:18px 0 0}
+.muted{color:var(--ink-2)}
+.grad{background:linear-gradient(90deg,#3b6cf6,#6b2fe2 60%,#9b4dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ring{position:relative;display:inline-block;padding:0 .1em}
+.ring::after{content:"";position:absolute;inset:-.1em -.2em -.06em -.2em;border:3px solid var(--pen);border-radius:50%;transform:rotate(-2.5deg) scale(.6);opacity:0;transition:transform .8s var(--ease) .2s,opacity .5s ease .2s;pointer-events:none}
+.ring.in::after{transform:rotate(-2.5deg) scale(1);opacity:1}
+.pill{display:inline-block;background:var(--pen);color:#fff;font-weight:800;font-stretch:112%;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:999px;text-decoration:none}
+.pill.ghost{background:transparent;color:var(--pen);border:1.5px solid var(--pen)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.chip{background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:6px 13px;font-weight:750;font-stretch:108%;font-size:13.5px}
+.chip b{color:var(--pen)}
+.machine{background:var(--machine);color:var(--on-machine);border-radius:12px;box-shadow:5px 6px 0 var(--pen);padding:16px 18px}
+.machine .t{font-weight:850;font-stretch:118%;text-transform:uppercase;font-size:15.5px;line-height:1.15;margin-bottom:4px}
+.machine .sub{color:var(--on-machine-2);font-size:14.5px;line-height:1.45}
+.card{background:#fff;border:1.5px solid var(--ink);border-radius:12px;box-shadow:4px 5px 0 var(--ink);padding:14px 16px}
+.card .t{font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:14.5px;line-height:1.15;margin-bottom:4px}
+.card .d{font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.num{font-family:var(--f-pixel);color:var(--pen-soft);font-size:16px;line-height:1}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+
+/* topo */
+.bar{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.brand{font-weight:900;font-stretch:125%;letter-spacing:.02em;font-size:15px}
+.hero{padding:10px 0 0;position:relative}
+.hero h1{font-size:clamp(46px,13vw,92px)}
+.hero .foto{display:block;width:min(260px,66%);height:330px;object-fit:cover;object-position:top;margin:22px 0 0 auto;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+@media(min-width:760px){.wrap:first-child{max-width:1040px}.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:end}.hero .foto{width:100%;height:auto;margin:0;-webkit-mask-image:none;mask-image:none}}
+.ola{font-size:27px;transform:rotate(-2deg);transform-origin:left;margin:8px 0 14px}
+
+/* números */
+.nums{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+@media(min-width:640px){.nums{grid-template-columns:repeat(3,1fr)}}
+.nums .v{font-weight:900;font-stretch:125%;font-size:28px;line-height:1;margin-bottom:6px}
+
+/* caminho */
+.path{position:relative;display:flex;flex-direction:column;gap:26px;margin-top:22px}
+.path::before{content:"";position:absolute;left:21px;top:24px;bottom:24px;border-left:2.5px dashed var(--pen)}
+.step{display:flex;gap:16px;align-items:flex-start;position:relative}
+.dot{width:44px;height:44px;border-radius:50%;background:var(--pen);color:#fff;font-family:var(--f-pixel);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;box-shadow:0 0 0 6px var(--paper)}
+.st{font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:19px;line-height:1.1;margin:4px 0 2px}
+.st .hand{display:block;font-size:21px;text-transform:none;margin-top:2px}
+.sd{font-size:15.5px;color:var(--ink-2)}
+
+/* stack */
+.tape{position:absolute;width:96px;height:24px;background:var(--tape);transform:rotate(-4deg)}
+.tres{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+@media(min-width:640px){.tres{grid-template-columns:repeat(3,1fr)}}
+.tres div{border-top:1.5px solid var(--pen);padding-top:9px;font-weight:800;font-stretch:112%;font-size:15px}
+
+/* opção */
+.opt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.opt h2{font-size:clamp(44px,12vw,72px)}
+.opt .tag-hand{font-size:25px;margin-top:10px}
+.care{border-left:3px solid var(--pen);padding:2px 0 2px 14px;margin-top:26px}
+.care ul,.checks{margin:0;padding:0;list-style:none}
+.care li,.checks li{position:relative;padding-left:22px;margin:7px 0;font-size:15.5px;line-height:1.45}
+.care li::before,.checks li::before{content:"✓";position:absolute;left:0;top:0;color:var(--pen);font-weight:900}
+.tl{display:flex;flex-direction:column;gap:12px}
+.tl .row{display:grid;grid-template-columns:74px 1fr;gap:12px}
+.tl .wk{background:var(--pen);color:#fff;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:var(--f-pixel);font-size:10px;letter-spacing:.04em;line-height:1.15;text-align:center;padding:8px 4px}
+.tl .wk big{font-size:20px;display:block}
+.aulas{font-size:15px;line-height:1.85;font-weight:650}
+.aulas .num{font-size:11px;color:var(--pen);margin-right:6px}
+
+/* preço */
+.price{background:var(--machine);color:var(--on-machine);border-radius:14px;padding:18px 20px;box-shadow:7px 8px 0 var(--pen);margin-top:30px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px}
+.price .l{font-family:var(--f-mono);font-size:11px;color:var(--on-machine-2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.price .v{font-weight:900;font-stretch:125%;font-size:clamp(34px,10vw,44px);letter-spacing:-.02em;line-height:1}
+.price .x3{font-size:15px;font-weight:650;margin-top:6px}
+.price .nv{font-weight:850;font-stretch:118%;font-size:22px;color:var(--on-machine-2);line-height:1}
+.tag{display:inline-block;background:var(--pen);color:#fff;font-family:var(--f-mono);font-size:11px;padding:4px 10px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;vertical-align:middle}
+.quero{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:13px 18px;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:14px;letter-spacing:.03em;text-decoration:none;box-shadow:3px 4px 0 var(--pen);transition:transform .2s var(--ease)}
+.quero:active{transform:translate(2px,2px)}
+
+/* lado a lado */
+.plans{display:grid;grid-template-columns:1fr;gap:22px;margin-top:28px}
+@media(min-width:900px){.wide{max-width:1040px}.plans{grid-template-columns:1fr 1.08fr 1fr;gap:18px;align-items:stretch}.plan.star{margin-top:-18px}}
+.plan{background:#fff;border:1.5px solid var(--ink);border-radius:16px;box-shadow:5px 6px 0 var(--ink);padding:20px 18px 18px;display:flex;flex-direction:column;position:relative}
+.plan .pn{font-family:var(--f-pixel);color:var(--pen);font-size:15px}
+.plan .pt{font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:21px;line-height:1.05;margin:6px 0 6px}
+.plan .ju{font-family:var(--f-hand);color:var(--pen);font-weight:700;font-size:22px;line-height:1.05}
+.plan .checks{margin-top:12px;padding-top:12px;border-top:1px solid rgba(19,18,24,.14)}
+.plan .checks li{font-size:14.5px;margin:5px 0}
+.plan .pv{margin-top:auto;padding-top:14px}
+.plan .pv .v{font-weight:900;font-stretch:125%;font-size:32px;letter-spacing:-.02em;line-height:1;margin-top:8px}
+.plan .pv .x3{font-size:14.5px;font-weight:650;margin-top:5px}
+.plan .pv .l{font-family:var(--f-mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);margin-top:5px}
+.plan.star{background:var(--machine);color:var(--on-machine);border-color:var(--machine);box-shadow:7px 8px 0 var(--pen)}
+.plan.star .pn,.plan.star .ju,.plan.star .checks li::before{color:var(--pen-soft)}
+.plan.star .checks{border-top-color:rgba(255,255,255,.14)}
+.plan.star .pv .l{color:var(--on-machine-2)}
+.plan .badge{position:absolute;top:-12px;right:16px;background:var(--pen);color:#fff;font-weight:800;font-stretch:112%;font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:6px 11px;border-radius:999px}
+
+/* chamada final */
+.cta .machine{padding:24px 22px;box-shadow:8px 9px 0 var(--pen)}
+.cta .grande{font-weight:900;font-stretch:125%;font-size:clamp(26px,7vw,36px);text-transform:uppercase;line-height:1.02;margin:6px 0 10px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--pen);color:#fff;border-radius:999px;padding:15px 22px;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:15px;letter-spacing:.03em;text-decoration:none;box-shadow:0 0 0 0 rgba(107,47,226,.5);animation:pulso 2.4s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(181,154,246,.55)}70%{box-shadow:0 0 0 14px rgba(181,154,246,0)}100%{box-shadow:0 0 0 0 rgba(181,154,246,0)}}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{color:var(--pen-soft);font-weight:700;font-size:14px}
+footer{padding:24px 0 40px;font-size:13px;color:var(--ink-2);line-height:1.55}
+
+/* barra fixa no celular */
+.fixa{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--machine);color:var(--on-machine);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(19,18,24,.25);transform:translateY(140%);transition:transform .45s var(--ease)}
+.fixa.on{transform:none}
+.fixa span{font-size:13.5px;font-weight:700;line-height:1.2}
+.fixa a{background:var(--pen);color:#fff;text-decoration:none;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:13px;padding:11px 16px;border-radius:999px;white-space:nowrap}
+@media(min-width:900px){.fixa{left:auto;right:24px;bottom:24px;max-width:380px}}
+
+/* entradas */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.ring::after{opacity:1;transform:rotate(-2.5deg);transition:none}.btn{animation:none}html{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <div class="bar"><span class="brand">MATHEUS</span><span class="pill">Mentoria individual</span></div>
+
+  <!-- TOPO -->
+  <div class="hero" data-secao="topo">
+    <div>
+      <div class="hand ola">Felipe, essa proposta é pra você ↓</div>
+      <h1 class="display">Do zero ao seu <span class="ring">sistema</span> de IA <span class="grad">no ar</span></h1>
+      <p class="lead">Você aprende a usar a IA para construir o seu sistema de gestão de carteira de projetos e finanças: primeiro para o seu dia a dia, depois para vender aos seus clientes. <b>E faz isso junto comigo, do começo ao fim.</b></p>
+      <div class="chips"><span class="chip">1 a 1</span><span class="chip">Claude Code</span><span class="chip">no ar de verdade</span><span class="chip"><b>3</b> opções</span></div>
+    </div>
+    <img class="foto" src="midia/matheus.png" alt="Matheus, sorrindo, de camisa branca" width="573" height="1000">
+  </div>
+</div>
+
+<!-- QUEM -->
+<section data-secao="quem">
+  <div class="wrap">
+    <div class="hand rv" style="font-size:26px">quem vai te acompanhar já fez:</div>
+    <div class="nums">
+      <div class="machine rv"><div class="v">R$ 1,6 mi</div><div class="sub">de gasto cortado por ano numa empresa cliente, trocando ferramentas e equipe por sistemas com IA</div></div>
+      <div class="machine rv"><div class="v">48%</div><div class="sub">de agendamento com agentes de IA na pré-venda</div></div>
+      <div class="machine rv"><div class="v">R$ 714 mil</div><div class="sub">em vendas recuperadas com disparo no WhatsApp</div></div>
+    </div>
+    <p class="muted rv" style="font-size:15px;margin-top:14px">Tudo o que eu vou te ensinar eu uso no meu dia a dia, construindo sistemas de verdade.</p>
+  </div>
+</section>
+
+<!-- JUNTOS -->
+<section data-secao="juntos" style="padding-top:20px">
+  <div class="wrap">
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,52px)">Você nunca fica <span class="ring">sozinho</span></h2>
+    <p class="lead rv">Nas três opções você é acompanhado de perto. O que muda entre elas é <b>até onde a gente vai junto</b>:</p>
+    <div class="path">
+      <a class="step rv" href="#mapa" style="text-decoration:none"><span class="dot">01</span><div><div class="st">Mapa <span class="hand">juntos até o caminho pronto</span></div><div class="sd">A gente desenha juntos o seu sistema, e eu deixo o caminho pronto na sua mão.</div></div></a>
+      <a class="step rv" href="#do-zero-ao-ar" style="text-decoration:none"><span class="dot">02</span><div><div class="st">Do zero ao ar <span class="hand">juntos até o sistema no ar</span></div><div class="sd">A gente constrói juntos o seu sistema, até ele estar no ar.</div></div></a>
+      <a class="step rv" href="#sistema-que-vende" style="text-decoration:none"><span class="dot">03</span><div><div class="st">Sistema que vende <span class="hand">juntos até o primeiro cliente</span></div><div class="sd">A gente constrói juntos e prepara o seu sistema para vender, até ele estar pronto para o primeiro cliente.</div></div></a>
+    </div>
+
+    <div class="rv" style="position:relative;margin-top:56px">
+      <div class="tape" style="left:28px;top:-12px"></div>
+      <div class="machine" style="padding:24px 22px;box-shadow:8px 9px 0 var(--pen)">
+        <div class="hand" style="color:var(--pen-soft);font-size:24px">em todas as opções ↓</div>
+        <div class="t" style="font-size:24px;font-stretch:125%;line-height:1.05;margin-top:6px">Acesso à minha stack</div>
+        <div class="sub" style="font-size:15.5px;margin-top:8px">Você leva o jeito que eu construo os meus sistemas. A gente parte do que já funciona e escolhe junto o que serve para o seu.</div>
+        <div class="tres">
+          <div><span class="num" style="font-size:13px">01</span><br>As ferramentas que eu uso</div>
+          <div><span class="num" style="font-size:13px">02</span><br>As minhas configurações do Claude Code</div>
+          <div><span class="num" style="font-size:13px">03</span><br>Como eu construo, passo a passo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OPÇÃO 01 -->
+<section id="mapa" class="opt" data-secao="mapa">
+  <div class="wrap">
+    <div class="opt-head"><span class="pill">opção 01</span></div>
+    <h2 class="display rv">Mapa</h2>
+    <div class="hand tag-hand rv">A gente desenha juntos o seu sistema, e eu deixo o caminho pronto na sua mão.</div>
+    <div class="chips rv"><span class="chip"><b>2</b> semanas</span><span class="chip"><b>1</b> encontro de 1 h, gravado</span><span class="chip">WhatsApp <b>todo dia</b> por 15 dias</span></div>
+
+    <h3 class="h3">O que você recebe</h3>
+    <div class="grid2">
+      <div class="card rv"><div class="t">Questionário antes do encontro</div><div class="d">Eu leio antes e chego no encontro já conhecendo o seu trabalho. A hora vai toda para o seu sistema.</div></div>
+      <div class="card rv"><div class="t">Encontro de 1 h, gravado</div><div class="d">A gente desenha o seu sistema junto, de tela compartilhada.</div></div>
+      <div class="card rv"><div class="t">Desenho do seu sistema</div><div class="d">Quem usa, quais telas tem e quais dados guarda: projetos, carteira, entradas e saídas.</div></div>
+      <div class="card rv"><div class="t">A stack certa para você</div><div class="d">Quais ferramentas usar no seu caso, por que cada uma e quanto custa por mês.</div></div>
+      <div class="card rv"><div class="t">Roteiro passo a passo</div><div class="d">Feito para o seu sistema, nada de modelo genérico, com os primeiros prompts prontos para colar no Claude Code.</div></div>
+      <div class="card rv"><div class="t">Pontos de atenção</div><div class="d">Os erros que mais custam caro com IA: apagar dados, vazar senha, conta alta no fim do mês.</div></div>
+    </div>
+    <div class="machine rv" style="margin-top:14px;display:flex;gap:14px;align-items:center"><span class="num" style="font-size:24px">+</span><div><div class="t">Acesso à minha stack</div><div class="sub">As ferramentas que eu uso, as minhas configurações do Claude Code e como eu construo os meus sistemas, passo a passo.</div></div></div>
+
+    <div class="care rv">
+      <div class="h3" style="margin:0 0 6px">Como eu cuido de você</div>
+      <ul>
+        <li>Nos 15 dias, a gente conversa <b>todo dia</b> no WhatsApp.</li>
+        <li>Eu fico à sua disposição: travou, me chama.</li>
+        <li>Você não fica sozinho em nenhum desses 15 dias.</li>
+      </ul>
+    </div>
+
+    <div class="price rv">
+      <div><div class="l">Investimento</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="v">R$ 1.997</span><span class="tag">preço 2026</span></div><div class="x3">ou 3x de R$ 665,67</div></div>
+      <div><div class="l">a partir de 2027</div><div class="nv">R$ 2.497</div></div>
+      <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Mapa." data-opcao="mapa">Quero o Mapa →</a>
+    </div>
+  </div>
+</section>
+
+<!-- OPÇÃO 02 -->
+<section id="do-zero-ao-ar" class="opt" data-secao="do_zero_ao_ar">
+  <div class="wrap">
+    <div class="opt-head"><span class="pill">opção 02 · recomendada</span></div>
+    <h2 class="display rv">Do zero ao <span class="grad">ar</span></h2>
+    <div class="hand tag-hand rv">A gente constrói juntos o seu sistema, até ele estar no ar.</div>
+    <div class="chips rv"><span class="chip"><b>4</b> semanas</span><span class="chip"><b>4</b> encontros ao vivo de 1 h, gravados</span><span class="chip">WhatsApp <b>todo dia</b> por 30 dias</span><span class="chip">tudo do <b>Mapa</b></span></div>
+
+    <h3 class="h3">A sua jornada, semana a semana</h3>
+    <div class="tl">
+      <div class="row rv"><div class="wk">SEMANA<big>1</big></div><div class="machine"><div class="t">Desenho e máquina pronta</div><div class="sub">As ferramentas certas para o seu sistema configuradas junto com você, e o arquivo de regras do seu projeto, que ensina o Claude a trabalhar do jeito certo.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>2</big></div><div class="machine"><div class="t">A base do sistema</div><div class="sub">O banco de dados com tabelas, login e permissões: cada pessoa vê só o que pode.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>3</big></div><div class="machine"><div class="t">As telas</div><div class="sub">Carteira de projetos, finanças e painel funcionando.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>4</big></div><div class="machine"><div class="t">No ar</div><div class="sub">A gente coloca junto, ao vivo: link próprio, domínio e backup ligado.</div></div></div>
+    </div>
+
+    <div class="grid2" style="margin-top:8px">
+      <div class="rv">
+        <h3 class="h3">Aulas gravadas <span class="hand" style="font-size:20px;text-transform:none;margin-left:4px">uma por semana</span></h3>
+        <div class="card aulas">
+          <span class="num">01</span>Claude Code do zero<br>
+          <span class="num">02</span>Banco de dados sem medo<br>
+          <span class="num">03</span>Construindo telas com IA<br>
+          <span class="num">04</span>Colocando no ar<br>
+          <span class="num">05</span>Segurança e custos na prática
+        </div>
+      </div>
+      <div class="rv">
+        <h3 class="h3">Bônus</h3>
+        <div class="stack" style="gap:10px">
+          <div class="card"><div class="t">Projeto inicial pronto</div><div class="d">Login e banco já ligados: você começa construindo o seu sistema.</div></div>
+          <div class="card"><div class="t">Biblioteca de prompts</div><div class="d">Para sistemas de gestão e finanças.</div></div>
+          <div class="card"><div class="t">Arquivo de regras pronto</div><div class="d">O Claude trabalha do jeito certo desde o primeiro dia.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="care rv">
+      <div class="h3" style="margin:0 0 6px">Como eu cuido de você</div>
+      <ul>
+        <li>Os encontros são <b>mão na massa</b>: a gente constrói junto, de tela compartilhada.</li>
+        <li>A gente conversa <b>todo dia</b> no WhatsApp, e toda semana você recebe um recado meu com o que foi feito e o que vem agora.</li>
+        <li>Antes de ir para o ar, eu reviso a segurança do sistema junto com você.</li>
+      </ul>
+    </div>
+
+    <div class="price rv">
+      <div><div class="l">Investimento</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="v">R$ 4.997</span><span class="tag">preço 2026</span></div><div class="x3">ou 3x de R$ 1.665,67</div></div>
+      <div><div class="l">a partir de 2027</div><div class="nv">R$ 6.497</div></div>
+      <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Do%20zero%20ao%20ar." data-opcao="do_zero_ao_ar">Quero o Do zero ao ar →</a>
+    </div>
+  </div>
+</section>
+
+<!-- OPÇÃO 03 -->
+<section id="sistema-que-vende" class="opt" data-secao="sistema_que_vende">
+  <div class="wrap">
+    <div class="opt-head"><span class="pill">opção 03</span></div>
+    <h2 class="display rv">Sistema que <span class="ring">vende</span></h2>
+    <div class="hand tag-hand rv">A gente constrói juntos e prepara o seu sistema para vender, até ele estar pronto para o primeiro cliente.</div>
+    <div class="chips rv"><span class="chip"><b>8</b> semanas</span><span class="chip"><b>8</b> encontros de 1h30</span><span class="chip"><b>4</b> sessões lado a lado</span><span class="chip">WhatsApp <b>todo dia</b> por 60 dias</span></div>
+
+    <div class="machine rv" style="display:flex;gap:14px;align-items:center;margin-top:26px;box-shadow:5px 6px 0 var(--pen-soft)"><span class="num">00</span><div><div class="t">O começo</div><div class="sub">Um encontro de 1h30 que termina com o <b style="color:#fff">plano do seu projeto</b>: um documento com o que a gente vai fazer em cada semana.</div></div></div>
+
+    <div class="tl" style="margin-top:12px">
+      <div class="row rv"><div class="wk">SEMANAS<big>1–4</big></div><div class="machine"><div class="t">O seu sistema no ar</div><div class="sub">Toda a jornada do Do zero ao ar, comigo do seu lado em cada etapa.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>5</big></div><div class="machine"><div class="t">Vários clientes no mesmo sistema</div><div class="sub">A gente desenha junto como o sistema atende vários clientes, cada um vendo só os próprios dados.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>6</big></div><div class="machine"><div class="t">Teste e cobrança</div><div class="sub">Um ambiente de teste separado do sistema de verdade, para mexer sem quebrar nada, e a cobrança por assinatura funcionando.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>7</big></div><div class="machine"><div class="t">Sessão de segurança</div><div class="sub">A gente lê o código junto e corrige na hora. Termos de uso e política de privacidade ficam prontos para o seu advogado revisar.</div></div></div>
+      <div class="row rv"><div class="wk">SEMANA<big>8</big></div><div class="machine"><div class="t">Lançamento</div><div class="sub">O preço, a proposta comercial e um <b style="color:#fff">ensaio da apresentação</b>: eu faço o papel do cliente e as perguntas difíceis.</div></div></div>
+    </div>
+
+    <div class="care rv">
+      <div class="h3" style="margin:0 0 6px">Como eu cuido de você</div>
+      <ul>
+        <li>Eu reviso o seu código <b>toda semana</b>.</li>
+        <li>A gente conversa <b>todo dia</b> no WhatsApp, com prioridade: resposta no mesmo dia, em áudio, e chamada rápida quando você travar.</li>
+        <li><b>30 dias depois do fim</b>, a gente faz mais um encontro para ver como foi com o primeiro cliente.</li>
+      </ul>
+    </div>
+
+    <div class="price rv">
+      <div><div class="l">Investimento</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="v">R$ 9.997</span><span class="tag">preço 2026</span></div><div class="x3">ou 3x de R$ 3.332,33</div></div>
+      <div><div class="l">a partir de 2027</div><div class="nv">R$ 12.997</div></div>
+      <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Sistema%20que%20vende." data-opcao="sistema_que_vende">Quero o Sistema que vende →</a>
+    </div>
+  </div>
+</section>
+
+<!-- LADO A LADO -->
+<section id="escolha" data-secao="lado_a_lado">
+  <div class="wrap wide">
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,56px)">Felipe, você escolhe até onde a gente <span class="ring">vai junto</span></h2>
+    <div class="hand rv" style="font-size:24px;margin-top:14px">em todas, você é acompanhado de perto e leva a minha stack ↓</div>
+
+    <div class="plans">
+      <div class="plan rv">
+        <span class="pn">01</span>
+        <div class="pt">Mapa</div>
+        <div class="ju">juntos até o caminho pronto na sua mão</div>
+        <ul class="checks">
+          <li>2 semanas</li><li>1 encontro de 1 h</li><li>WhatsApp todo dia, por 15 dias</li><li>Desenho, stack e roteiro do seu sistema</li><li>Acesso à minha stack</li>
+        </ul>
+        <div class="pv"><span class="tag">preço 2026</span><div class="v">R$ 1.997</div><div class="x3">ou 3x de R$ 665,67</div><div class="l">em 2027: R$ 2.497</div>
+          <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Mapa." data-opcao="mapa">Quero esta →</a></div>
+      </div>
+      <div class="plan star rv">
+        <span class="badge">recomendada</span>
+        <span class="pn">02</span>
+        <div class="pt">Do zero ao ar</div>
+        <div class="ju">juntos até o sistema no ar</div>
+        <ul class="checks">
+          <li>4 semanas</li><li>4 encontros mão na massa</li><li>WhatsApp todo dia, por 30 dias</li><li>Tudo do Mapa</li><li>Aulas gravadas e bônus</li><li>Revisão de segurança antes de ir para o ar</li>
+        </ul>
+        <div class="pv"><span class="tag">preço 2026</span><div class="v">R$ 4.997</div><div class="x3">ou 3x de R$ 1.665,67</div><div class="l">em 2027: R$ 6.497</div>
+          <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Do%20zero%20ao%20ar." data-opcao="do_zero_ao_ar" style="background:var(--pen);color:#fff;border-color:var(--pen);box-shadow:3px 4px 0 #fff">Quero esta →</a></div>
+      </div>
+      <div class="plan rv">
+        <span class="pn">03</span>
+        <div class="pt">Sistema que vende</div>
+        <div class="ju">juntos até o primeiro cliente</div>
+        <ul class="checks">
+          <li>8 semanas</li><li>8 encontros + 4 sessões lado a lado</li><li>WhatsApp todo dia, com prioridade, por 60 dias</li><li>Tudo do Do zero ao ar</li><li>Revisão do código toda semana</li><li>Vários clientes, cobrança, termos e ensaio de venda</li>
+        </ul>
+        <div class="pv"><span class="tag">preço 2026</span><div class="v">R$ 9.997</div><div class="x3">ou 3x de R$ 3.332,33</div><div class="l">em 2027: R$ 12.997</div>
+          <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar%20sobre%20a%20op%C3%A7%C3%A3o%20Sistema%20que%20vende." data-opcao="sistema_que_vende">Quero esta →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAMADA -->
+<section class="cta" data-secao="proximo_passo" style="padding-top:20px">
+  <div class="wrap">
+    <div class="rv" style="position:relative">
+      <div class="tape" style="left:50%;top:-12px;margin-left:-48px"></div>
+      <div class="machine">
+        <div class="hand" style="color:var(--pen-soft);font-size:25px">o próximo passo ↓</div>
+        <div class="grande">Felipe, me chama no WhatsApp</div>
+        <div class="sub" style="font-size:16px;margin-bottom:18px">A gente conversa e escolhe junto a opção que faz mais sentido para você. Dá para pagar em até 3x.</div>
+        <a class="btn" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20da%20mentoria%20e%20quero%20conversar." data-opcao="geral">Falar com o Matheus →</a>
+        <div class="links"><a href="midia/Mentoria-Individual-Matheus.pdf" download>Baixar esta proposta em PDF</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Preços válidos para quem fechar em 2026. A partir de 2027, valem os novos valores. Os termos de uso e a política de privacidade da opção 03 são preparados junto e devem ser revisados por um advogado antes de ir para os clientes.<br>MATHEUS · EUSOUMATHEUS.COM.BR</div>
+</footer>
+
+<div class="fixa" id="fixa"><span>Felipe, ficou alguma dúvida?</span><a href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20da%20mentoria%20e%20quero%20conversar." data-opcao="barra">Me chama →</a></div>
+
+<script>
+(function () {
+  var cl = function () { if (window.clarity) window.clarity.apply(null, arguments); };
+  cl("set", "proposta", "felipe-lira");
+  // entradas suaves e o anel que se desenha
+  var vistos = {};
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    });
+  }, { threshold: .15 });
+  document.querySelectorAll(".rv, .ring").forEach(function (el) { io.observe(el); });
+  // o Clarity anota cada parte que ele chegou a ver
+  var io2 = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var s = e.target.getAttribute("data-secao");
+      if (e.isIntersecting && !vistos[s]) { vistos[s] = 1; cl("event", "viu_" + s); }
+    });
+  }, { threshold: .35 });
+  document.querySelectorAll("[data-secao]").forEach(function (el) { io2.observe(el); });
+  // qual botão ele clicou
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("[data-opcao]");
+    if (a) { cl("event", "quero_" + a.getAttribute("data-opcao")); cl("set", "opcao_clicada", a.getAttribute("data-opcao")); }
+    var pdf = ev.target.closest && ev.target.closest('a[href$=".pdf"]');
+    if (pdf) cl("event", "baixou_pdf");
+  }, true);
+  // barra fixa: aparece depois do topo e some quando a chamada final está na tela
+  var fixa = document.getElementById("fixa"), topo = document.querySelector(".hero"), cta = document.querySelector(".cta");
+  function mostra() {
+    var chegou = window.scrollY + window.innerHeight > cta.getBoundingClientRect().top + window.scrollY + 120;
+    fixa.classList.toggle("on", window.scrollY > topo.offsetHeight && !chegou);
+  }
+  window.addEventListener("scroll", mostra, { passive: true });
+})();
+</script>
