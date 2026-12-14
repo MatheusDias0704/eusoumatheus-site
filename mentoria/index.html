@@ -103,6 +103,39 @@ src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></n
 <!-- Microsoft Clarity (projeto eusoumatheus.com.br, 13/12/2026): mapa de calor, até onde rolam e gravações. Esconde o que a pessoa digita. -->
 <script>
 (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zslm6w4r3h");
+// Mapa do site no Clarity (14/12): cada página ganha um tipo e cada clique ganha um nome, para filtrar as gravações.
+(function () {
+  var path = location.pathname.replace(/\/+$/, "/") || "/";
+  var tipo = path === "/" ? "inicio" : path === "/mentoria/" ? "mentoria" : path === "/links/" ? "links" : path === "/gratis/" ? "gratis" :
+    /^\/(fabricadevideosdeia|clipadorcomia)\//.test(path) ? "produto" : /^\/(detox|calculadora)\//.test(path) ? "linkedin" : "material";
+  clarity("set", "tipo_pagina", tipo);
+  clarity("set", "pagina", path);
+  var q = new URLSearchParams(location.search);
+  if (q.get("utm_source")) clarity("set", "origem", q.get("utm_source") + (q.get("utm_content") ? " / " + q.get("utm_content") : ""));
+  function nomeDoClique(el) {
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(), href = el.getAttribute("href") || "";
+    if (/wa\.me\//.test(href)) return "whatsapp";
+    if (/pay\.kiwify|kiwify\.com/.test(href)) return "compra";
+    if (el.tagName === "BUTTON" && /copiar|copiad|copy/.test(txt)) return "copiou";
+    if (/\/mentoria\/?(#.*)?$/.test(href) || href === "#mentoria") return "mentoria";
+    if (/\/gratis\/?$/.test(href)) return "materiais_gratis";
+    if (/instagram\.com/.test(href)) return "instagram";
+    if (/linkedin\.com/.test(href)) return "linkedin";
+    if (/fabricadevideosdeia|clipadorcomia/.test(href)) return "produto";
+    if (/^#/.test(href)) return "pulou_na_pagina";
+    if (/^https?:\/\//.test(href) && href.indexOf(location.host) < 0) return "link_de_fora";
+    if (href) return "link_interno";
+    return el.tagName === "BUTTON" ? "botao" : "";
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest && ev.target.closest("a, button, summary");
+    if (!el) return;
+    var nome = el.tagName === "SUMMARY" ? "abriu_pergunta" : nomeDoClique(el);
+    if (!nome) return;
+    clarity("event", nome);
+    clarity("set", "ultimo_clique", (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40));
+  }, true);
+})();
 </script>
 <title>Mentoria individual · Matheus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
