@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta property="og:title" content="Shirley, una proposta per te">
+<meta property="og:description" content="Bot per DM, commenti e WhatsApp, IA per le sponsorizzate e i contenuti.">
+<meta property="og:image" content="https://eusoumatheus.com.br/proposta/roma-duwmv/midia/compartilhar.jpg">
+<meta property="og:url" content="https://eusoumatheus.com.br/proposta/roma-duwmv/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="facebook-domain-verification" content="7aqrfwv0p7mqdr6l049f3kh6x3nogn">
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1674928984046943');
+fbq('track', 'PageView');
+(function () {
+  var PRODUTOS = {
+    fabricadevideosdeia: { nome: "Fábrica de Vídeos IA", valor: 47.90 },
+    clipadorcomia: { nome: "Clipador", valor: 49.90 }
+  };
+  var KIWIFY = { "BV0kRB8": "fabricadevideosdeia", "RE7MXng": "clipadorcomia" };
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  var aqui = PRODUTOS[pasta];
+  if (aqui) fbq("track", "ViewContent", { content_name: aqui.nome, value: aqui.valor, currency: "BRL" });
+
+  // utm_* do anúncio: guarda na sessão (a pessoa pode navegar antes de comprar)
+  var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var q = new URLSearchParams(location.search), utm = {};
+  try { utm = JSON.parse(sessionStorage.getItem("utm") || "{}"); } catch (e) {}
+  if (CHAVES.some(function (k) { return q.get(k); })) utm = {};  // anúncio novo troca o anterior inteiro
+  CHAVES.forEach(function (k) { if (q.get(k)) utm[k] = q.get(k); });
+  try { sessionStorage.setItem("utm", JSON.stringify(utm)); } catch (e) {}
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="pay.kiwify.com.br"]');
+    if (!a) return;
+    var u = new URL(a.href);
+    Object.keys(utm).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, utm[k]); });
+    a.href = u.toString();
+    var codigo = u.pathname.split("/").filter(Boolean)[0];
+    var p = PRODUTOS[KIWIFY[codigo]] || aqui;
+    fbq("track", "InitiateCheckout", p ? { content_name: p.nome, value: p.valor, currency: "BRL" } : {});
+  }, true);
+})();
+</script>
+<script>
+/* Medição da página (27/11/2026): até onde a pessoa rola, que seção vê, qual botão "Quero" clica e quanto tempo fica.
+   Só nas páginas da Fábrica e do Clipador. Vai para o mesmo pixel como eventos personalizados. */
+(function () {
+  var pasta = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (pasta !== "fabricadevideosdeia" && pasta !== "clipadorcomia") return;
+  var enviado = {};
+  function manda(nome, dados, chave) {
+    if (chave) { if (enviado[chave]) return; enviado[chave] = 1; }
+    dados = dados || {}; dados.pagina = pasta;
+    try { fbq("trackCustom", nome, dados); } catch (e) {}
+  }
+  function rolagem() {
+    var total = document.documentElement.scrollHeight - innerHeight;
+    if (total <= 0) return;
+    var pct = (scrollY / total) * 100;
+    [25, 50, 75, 100].forEach(function (m) { if (pct >= m - 2) manda("Rolagem", { porcentagem: m }, "r" + m); });
+  }
+  addEventListener("scroll", rolagem, { passive: true });
+  [15, 45, 90, 180].forEach(function (s) {
+    setTimeout(function () { if (!document.hidden) manda("TempoNaPagina", { segundos: s }, "t" + s); }, s * 1000);
+  });
+  function pronto() {
+    var titulos = [].slice.call(document.querySelectorAll("h1, h2"));
+    function nome(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60); }
+    var nomes = titulos.map(nome); // guarda os nomes antes de qualquer efeito mexer nas letras
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var i = titulos.indexOf(e.target);
+          manda("ViuSecao", { secao: (i + 1) + ". " + nomes[i] }, "s" + i);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.6 });
+      titulos.forEach(function (t) { io.observe(t); });
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a, button");
+      if (!a) return;
+      var txt = (a.textContent || "").replace(/\s+/g, " ").trim();
+      if (!/quero|mentoria/i.test(txt) && !/pay\.kiwify|wa\.me\//.test(a.href || "")) return;
+      var y = a.getBoundingClientRect().top + scrollY, sec = "topo";
+      titulos.forEach(function (t, i) { if (t.getBoundingClientRect().top + scrollY <= y) sec = (i + 1) + ". " + nomes[i]; });
+      if (a.closest(".barra")) sec = "barra fixa";
+      manda("CliqueQuero", { secao: sec, texto: txt.slice(0, 40) });
+    }, true);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pronto); else pronto();
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=1674928984046943&ev=PageView&noscript=1"></noscript>
+<!-- Microsoft Clarity (projeto eusoumatheus.com.br, 13/12/2026): mapa de calor, até onde rolam e gravações. Esconde o que a pessoa digita. -->
+<script>
+(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zslm6w4r3h");
+// Mapa do site no Clarity (14/12): cada página ganha um tipo e cada clique ganha um nome, para filtrar as gravações.
+(function () {
+  var path = location.pathname.replace(/\/+$/, "/") || "/";
+  var tipo = path === "/" ? "inicio" : path === "/mentoria/" ? "mentoria" : path === "/links/" ? "links" : path === "/gratis/" ? "gratis" :
+    /^\/(fabricadevideosdeia|clipadorcomia)\//.test(path) ? "produto" : /^\/(detox|calculadora)\//.test(path) ? "linkedin" : /^\/proposta\//.test(path) ? "proposta" : "material";
+  clarity("set", "tipo_pagina", tipo);
+  clarity("set", "pagina", path);
+  var q = new URLSearchParams(location.search);
+  if (q.get("utm_source")) clarity("set", "origem", q.get("utm_source") + (q.get("utm_content") ? " / " + q.get("utm_content") : ""));
+  function nomeDoClique(el) {
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(), href = el.getAttribute("href") || "";
+    if (/wa\.me\//.test(href)) return "whatsapp";
+    if (/pay\.kiwify|kiwify\.com/.test(href)) return "compra";
+    if (el.tagName === "BUTTON" && /copiar|copiad|copy/.test(txt)) return "copiou";
+    if (/\/mentoria\/?(#.*)?$/.test(href) || href === "#mentoria") return "mentoria";
+    if (/\/gratis\/?$/.test(href)) return "materiais_gratis";
+    if (/instagram\.com/.test(href)) return "instagram";
+    if (/linkedin\.com/.test(href)) return "linkedin";
+    if (/fabricadevideosdeia|clipadorcomia/.test(href)) return "produto";
+    if (/^#/.test(href)) return "pulou_na_pagina";
+    if (/^https?:\/\//.test(href) && href.indexOf(location.host) < 0) return "link_de_fora";
+    if (href) return "link_interno";
+    return el.tagName === "BUTTON" ? "botao" : "";
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target.closest && ev.target.closest("a, button, summary");
+    if (!el) return;
+    var nome = el.tagName === "SUMMARY" ? "abriu_pergunta" : nomeDoClique(el);
+    if (!nome) return;
+    clarity("event", nome);
+    clarity("set", "ultimo_clique", (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40));
+  }, true);
+})();
+</script>
+<title>Shirley, una proposta per te · Tratti &amp; Linea</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@500;700&family=Silkscreen&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2f1ed;--grid:rgba(44,40,78,.085);--grid-major:rgba(44,40,78,.15);
+  --ink:#131218;--ink-2:#4b4957;--pen:#6b2fe2;--pen-deep:#3d1a8f;--pen-soft:#b59af6;
+  --machine:#100e17;--machine-2:#1c1928;--on-machine:#f0edfa;--on-machine-2:#a29db8;
+  --tape:rgba(236,226,178,.85);
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;--f-hand:"Caveat",cursive;
+  --f-pixel:"Silkscreen",monospace;--f-mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--f-display);color:var(--ink);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+.display{font-weight:900;font-stretch:125%;text-transform:uppercase;letter-spacing:-.015em;line-height:.93;margin:0}
+.h3{font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:17px;line-height:1.1;margin:30px 0 12px}
+.hand{font-family:var(--f-hand);color:var(--pen);font-weight:700;line-height:1.05}
+.lead{font-size:18px;line-height:1.5;margin:18px 0 0}
+.muted{color:var(--ink-2)}
+.grad{background:linear-gradient(90deg,#3b6cf6,#6b2fe2 60%,#9b4dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ring{position:relative;display:inline-block;padding:0 .1em}
+.ring::after{content:"";position:absolute;inset:-.1em -.2em -.06em -.2em;border:3px solid var(--pen);border-radius:50%;transform:rotate(-2.5deg) scale(.6);opacity:0;transition:transform .8s var(--ease) .2s,opacity .5s ease .2s;pointer-events:none}
+.ring.in::after{transform:rotate(-2.5deg) scale(1);opacity:1}
+.pill{display:inline-block;background:var(--pen);color:#fff;font-weight:800;font-stretch:112%;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:7px 14px;border-radius:999px;text-decoration:none}
+.pill.ghost{background:transparent;color:var(--pen);border:1.5px solid var(--pen)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.chip{background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:6px 13px;font-weight:750;font-stretch:108%;font-size:13.5px}
+.chip b{color:var(--pen)}
+.machine{background:var(--machine);color:var(--on-machine);border-radius:12px;box-shadow:5px 6px 0 var(--pen);padding:16px 18px}
+.machine .t{font-weight:850;font-stretch:118%;text-transform:uppercase;font-size:15.5px;line-height:1.15;margin-bottom:4px}
+.machine .sub{color:var(--on-machine-2);font-size:14.5px;line-height:1.45}
+.card{background:#fff;border:1.5px solid var(--ink);border-radius:12px;box-shadow:4px 5px 0 var(--ink);padding:14px 16px}
+.card .t{font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:14.5px;line-height:1.15;margin-bottom:4px}
+.card .d{font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.num{font-family:var(--f-pixel);color:var(--pen-soft);font-size:16px;line-height:1}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+
+/* topo */
+.bar{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.brand{font-weight:900;font-stretch:125%;letter-spacing:.02em;font-size:15px}
+.hero{padding:10px 0 0;position:relative}
+.hero h1{font-size:clamp(46px,13vw,92px)}
+.hero .foto{display:block;width:min(260px,66%);height:330px;object-fit:cover;object-position:top;margin:26px auto 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+@media(max-width:759px){section[data-secao=quem]{padding-top:28px}}
+@media(min-width:760px){.wrap:first-child{max-width:1040px}.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:end}.hero .foto{width:100%;height:auto;margin:0;-webkit-mask-image:none;mask-image:none}}
+.ola{font-size:27px;transform:rotate(-2deg);transform-origin:left;margin:8px 0 14px}
+
+/* números */
+
+/* caminho */
+.path{position:relative;display:flex;flex-direction:column;gap:26px;margin-top:22px}
+.path::before{content:"";position:absolute;left:21px;top:24px;bottom:24px;border-left:2.5px dashed var(--pen)}
+.step{display:flex;gap:16px;align-items:flex-start;position:relative}
+.dot{width:44px;height:44px;border-radius:50%;background:var(--pen);color:#fff;font-family:var(--f-pixel);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;box-shadow:0 0 0 6px var(--paper)}
+.st{font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:19px;line-height:1.1;margin:4px 0 2px}
+.st .hand{display:block;font-size:21px;text-transform:none;margin-top:2px}
+.sd{font-size:15.5px;color:var(--ink-2)}
+
+/* stack */
+.tape{position:absolute;width:96px;height:24px;background:var(--tape);transform:rotate(-4deg)}
+.tres{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+@media(min-width:640px){.tres{grid-template-columns:repeat(3,1fr)}}
+.tres div{border-top:1.5px solid var(--pen);padding-top:9px;font-weight:800;font-stretch:112%;font-size:15px}
+
+/* preço */
+.price{background:var(--machine);color:var(--on-machine);border-radius:14px;padding:18px 20px;box-shadow:7px 8px 0 var(--pen);margin-top:30px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px}
+.price .l{font-family:var(--f-mono);font-size:11px;color:var(--on-machine-2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.price .v{font-weight:900;font-stretch:125%;font-size:clamp(34px,10vw,44px);letter-spacing:-.02em;line-height:1}
+.price .x3{font-size:15px;font-weight:650;margin-top:6px}
+.price .nv{font-weight:850;font-stretch:118%;font-size:22px;color:var(--on-machine-2);line-height:1}
+.tag{display:inline-block;background:var(--pen);color:#fff;font-family:var(--f-mono);font-size:11px;padding:4px 10px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;vertical-align:middle}
+.quero{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:13px 18px;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:14px;letter-spacing:.03em;text-decoration:none;box-shadow:3px 4px 0 var(--pen);transition:transform .2s var(--ease)}
+.quero:active{transform:translate(2px,2px)}
+
+/* chamada final */
+.cta .machine{padding:24px 22px;box-shadow:8px 9px 0 var(--pen)}
+.cta .grande{font-weight:900;font-stretch:125%;font-size:clamp(26px,7vw,36px);text-transform:uppercase;line-height:1.02;margin:6px 0 10px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--pen);color:#fff;border-radius:999px;padding:15px 22px;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:15px;letter-spacing:.03em;text-decoration:none;box-shadow:0 0 0 0 rgba(107,47,226,.5);animation:pulso 2.4s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(181,154,246,.55)}70%{box-shadow:0 0 0 14px rgba(181,154,246,0)}100%{box-shadow:0 0 0 0 rgba(181,154,246,0)}}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{color:var(--pen-soft);font-weight:700;font-size:14px}
+footer{padding:24px 0 40px;font-size:13px;color:var(--ink-2);line-height:1.55}
+
+/* barra fixa no celular */
+.fixa{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--machine);color:var(--on-machine);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(19,18,24,.25);transform:translateY(140%);transition:transform .45s var(--ease)}
+.fixa.on{transform:none}
+.fixa span{font-size:13.5px;font-weight:700;line-height:1.2}
+.fixa a{background:var(--pen);color:#fff;text-decoration:none;font-weight:850;font-stretch:112%;text-transform:uppercase;font-size:13px;padding:11px 16px;border-radius:999px;white-space:nowrap}
+@media(min-width:900px){.fixa{left:auto;right:24px;bottom:24px;max-width:380px}}
+
+
+/* roma */
+.conta{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+@media(min-width:760px){.conta{grid-template-columns:1fr auto 1fr;align-items:center}}
+.conta .antes,.conta .depois{border-radius:14px;padding:18px 20px}
+.conta .antes{background:#fff;border:1.5px solid var(--ink);box-shadow:4px 5px 0 var(--ink)}
+.conta .depois{background:var(--machine);color:var(--on-machine);box-shadow:6px 7px 0 var(--pen)}
+.conta .l{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px}
+.conta .depois .l{color:var(--on-machine-2)}
+.conta .v{font-weight:900;font-stretch:125%;font-size:clamp(36px,10vw,48px);line-height:1;letter-spacing:-.02em}
+.conta .antes .v{position:relative;display:inline-block;color:var(--ink-2)}
+.conta .antes .v::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:4px;background:#ff4d6d;transform:rotate(-6deg)}
+.conta .d{font-size:15px;margin-top:8px;line-height:1.45}
+.conta .depois .d{color:var(--on-machine-2)}
+.conta .seta{font-weight:900;font-size:30px;color:var(--pen);text-align:center;line-height:1}
+.conta .seta::before{content:"↓"}
+@media(min-width:760px){.conta .seta::before{content:"→"}}
+.ganho{margin-top:18px;font-size:19px;font-weight:800;font-stretch:110%;line-height:1.35}
+.ganho b{color:var(--pen)}
+.itens{display:grid;grid-template-columns:1fr;gap:18px;margin-top:22px}
+@media(min-width:760px){.itens{grid-template-columns:1fr 1fr;gap:20px}}
+.item{background:var(--machine);color:var(--on-machine);border-radius:16px;box-shadow:6px 7px 0 var(--pen);padding:20px 20px 18px;display:flex;flex-direction:column}
+.item .num{font-size:14px}
+.item .t{font-weight:900;font-stretch:122%;text-transform:uppercase;font-size:22px;line-height:1.05;margin:8px 0 8px}
+.item .sub{color:var(--on-machine-2);font-size:15.5px;line-height:1.45}
+.item .sub b{color:#fff}
+.chat{margin-top:16px;background:var(--machine-2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.chat .b{max-width:86%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.4}
+.chat .ela{background:#2c2838;color:var(--on-machine);align-self:flex-start;border-bottom-left-radius:5px}
+.chat .ia{background:var(--pen);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.chat .quem{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--on-machine-2);margin-bottom:2px}
+.chat .ia .quem{color:#e2d8ff}
+.nota{margin-top:12px;font-size:13.5px;color:var(--on-machine-2);border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
+.seu{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
+@media(min-width:640px){.seu{grid-template-columns:repeat(3,1fr)}}
+.seu div{border-top:1.5px solid var(--pen-soft);padding-top:9px;font-weight:750;font-stretch:108%;font-size:15px}
+.preco{background:var(--machine);color:var(--on-machine);border-radius:16px;box-shadow:8px 9px 0 var(--pen);padding:24px 22px;margin-top:22px}
+.preco .l{font-family:var(--f-mono);font-size:11.5px;color:var(--on-machine-2);letter-spacing:.06em;text-transform:uppercase}
+.preco .v{font-weight:900;font-stretch:125%;font-size:clamp(56px,17vw,84px);letter-spacing:-.03em;line-height:.95;margin:8px 0 6px}
+.preco .u{display:inline-block;background:var(--pen);color:#fff;font-family:var(--f-mono);font-size:12px;padding:5px 11px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+.preco ul{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid rgba(255,255,255,.14)}
+.preco li{position:relative;padding-left:24px;margin:8px 0;font-size:15.5px}
+.preco li::before{content:"✓";position:absolute;left:0;color:var(--pen-soft);font-weight:900}
+.preco .quero{margin-top:20px;font-size:15px;padding:15px 18px}
+@media(min-width:900px){.preco{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;padding:30px 32px}.preco ul{margin:0;padding:0 0 0 30px;border-top:0;border-left:1px solid rgba(255,255,255,.14)}.preco .quero{grid-column:1/-1;margin-top:4px}}
+
+
+/* consertos da crítica (16/12) */
+.item{background:#fff;color:var(--ink);border:1.5px solid var(--ink);box-shadow:5px 6px 0 var(--pen)}
+.item .num{color:var(--pen)}
+.item .sub{color:var(--ink-2)}
+.item .sub b{color:var(--ink)}
+.chat{background:#f3effc}
+.chat .ela{background:#fff;color:var(--ink);border:1px solid rgba(19,18,24,.12)}
+.chat .quem{color:var(--ink-2);font-size:11.5px}
+.chat .ia .quem{color:#e9e1ff}
+.nota{color:var(--ink-2);border-top-color:rgba(19,18,24,.12)}
+.conta .l{font-size:12.5px}
+.eu{display:flex;align-items:center;gap:14px}
+.eu img{width:72px;height:72px;border-radius:50%;object-fit:cover;object-position:top;background:#e7e3f3;border:2px solid var(--pen);flex:none}
+@media(max-width:759px){.hero .foto{display:none}section[data-secao=conta]{padding-top:34px}}
+
+/* entradas */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.ring::after{opacity:1;transform:rotate(-2.5deg);transition:none}.btn{animation:none}html{scroll-behavior:auto}}
+</style>
+<div class="wrap">
+  <div class="bar"><span class="brand">MATHEUS</span><span class="pill">Proposta</span></div>
+
+  <!-- TOPO -->
+  <div class="hero" data-secao="topo">
+    <div>
+      <div class="hand ola">Shirley, questa proposta è per te ↓</div>
+      <h1 class="display">Ci pensa <span class="ring">l'IA</span></h1>
+      <p class="lead">Oggi paghi 250&nbsp;€ al mese a una persona che risponde alle tue clienti, ti monta i video e ti gestisce le sponsorizzate. <b>Da adesso paghi una volta sola e ti gestisci da sola, con l'IA che ti dà una mano.</b></p>
+      <div class="chips"><span class="chip">pagamento <b>unico</b></span><span class="chip">da <b>computer e telefono</b></span><span class="chip">in italiano e in portoghese</span></div>
+    </div>
+    <img class="foto" src="midia/matheus.png" alt="Matheus che sorride, in camicia bianca" width="573" height="1000">
+  </div>
+</div>
+
+<!-- A CONTA -->
+<section data-secao="conta">
+  <div class="wrap">
+    <div class="hand rv" style="font-size:26px">facciamo due conti:</div>
+    <div class="conta">
+      <div class="antes rv"><div class="l">Oggi</div><div class="v">250&nbsp;€</div><div class="d">al mese, per far fare tutto a qualcun altro</div></div>
+      <div class="seta rv" aria-hidden="true"></div>
+      <div class="depois rv"><div class="l">Dopo</div><div class="v">22&nbsp;€</div><div class="d">al mese, solo l'abbonamento a Claude, la tua IA</div></div>
+    </div>
+    <p class="ganho rv">Risparmi <b>più di 220&nbsp;€ al mese</b>, quindi <b>in meno di tre mesi</b> l'investimento è già ripagato.</p>
+  </div>
+</section>
+
+<!-- O QUE VOCÊ RECEBE -->
+<section data-secao="recebe" style="padding-top:20px">
+  <div class="wrap">
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,52px)">Cosa <span class="ring">ricevi</span></h2>
+    <div class="itens">
+      <div class="item rv">
+        <span class="num">01</span>
+        <div class="t">Bot per DM e commenti</div>
+        <div class="sub">Risponde subito ai <b>DM e ai commenti</b> su Instagram. Chi ti scrive «PELLE» riceve la risposta in un attimo e l'invito a <b>prenotare la consulenza</b>.</div>
+        <div class="chat"><div class="b ela"><div class="quem">commento</div>PELLE</div><div class="b ia"><div class="quem">bot · in DM, subito</div>Ciao, grazie del messaggio! Ti mando subito tutte le info e le disponibilità di questa settimana per la consulenza.</div></div>
+      </div>
+      <div class="item rv">
+        <span class="num">02</span>
+        <div class="t">Bot su WhatsApp</div>
+        <div class="sub">Dà il benvenuto e manda prezzi e disponibilità da solo. Se una cliente chiede qualcos'altro, <b>l'IA ti scrive la risposta e a te basta premere Invia</b>.</div>
+        <div class="chat"><div class="b ela"><div class="quem">cliente</div>Quante sedute servono?</div><div class="b ia"><div class="quem">IA · risposta pronta</div>Dipende dalla pelle: alla consulenza ti dico quante te ne servono. Ti va bene giovedì?</div></div>
+      </div>
+      <div class="item rv">
+        <span class="num">03</span>
+        <div class="t">IA per le sponsorizzate</div>
+        <div class="sub">Le mandi lo screenshot delle tue inserzioni e ti dice cosa fare: <b>cosa mettere in pausa e su cosa puntare di più</b>. E ti scrive anche il testo della nuova inserzione.</div>
+        <div class="chat"><div class="b ela"><div class="quem">tu</div>[screenshot] Come vanno le mie inserzioni?</div><div class="b ia"><div class="quem">IA</div>La seconda non porta contatti: mettila in pausa e sposta il budget sul video della consulenza.</div></div>
+        <div class="nota">In più ti lascio una campagna già pronta: cambi solo il video e il budget.</div>
+      </div>
+      <div class="item rv">
+        <span class="num">04</span>
+        <div class="t">IA per i contenuti</div>
+        <div class="sub">Ti scrive cosa dire nel video, ti aiuta a <b>montarlo con i sottotitoli</b> e ti programma il post.</div>
+        <div class="chat"><div class="b ela"><div class="quem">tu</div>Mi scrivi un video di 30 secondi sulle smagliature?</div><div class="b ia"><div class="quem">IA</div>Ecco il testo: un'apertura che fa fermare, tre frasi semplici e l'invito a prenotare.</div></div>
+        <div class="nota">Tu registri col telefono. Il resto lo fai in molto meno tempo.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMO FUNCIONA -->
+<section data-secao="como">
+  <div class="wrap">
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,52px)">Come <span class="ring">funziona</span></h2>
+    <div class="path">
+      <div class="step rv"><span class="dot">01</span><div><div class="st">Prima preparo tutto io <span class="hand">non ti serve sapere niente di IA</span></div><div class="sd">Mi mandi prezzi, disponibilità e come scrivi alle tue clienti. Al resto penso io.</div></div></div>
+      <div class="step rv"><span class="dot">02</span><div><div class="st">Incontro 1 · 1 ora <span class="hand">attiviamo tutto insieme</span></div><div class="sd">In videochiamata, con la condivisione schermo: facciamo partire il sistema sul tuo computer e sul telefono.</div></div></div>
+      <div class="step rv"><span class="dot">03</span><div><div class="st">Incontro 2 · 1 ora <span class="hand">impari a cavartela da sola</span></div><div class="sd">Cambiare una risposta del bot, controllare le sponsorizzate, montare un video. Con calma, senza fretta.</div></div></div>
+    </div>
+
+    <div class="rv" style="position:relative;margin-top:50px">
+      <div class="tape" style="left:28px;top:-12px"></div>
+      <div class="machine" style="padding:24px 22px;box-shadow:8px 9px 0 var(--pen)">
+        <div class="hand" style="color:var(--pen-soft);font-size:24px">e poi ↓</div>
+        <div class="t" style="font-size:24px;font-stretch:125%;line-height:1.05;margin-top:6px">30 giorni con me, su WhatsApp</div>
+        <div class="sub" style="font-size:15.5px;margin-top:8px">Mi trovi tutti i giorni. Ti blocchi su qualcosa? Scrivimi. Non sei mai da sola.</div>
+        <div class="seu">
+          <div>Tutto gira sul tuo Claude, dal tuo computer e dal telefono</div>
+          <div>Gli account restano tuoi: non dipendi da me</div>
+          <div>Paghi solo l'abbonamento a Claude</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREÇO -->
+<section id="preco" data-secao="preco" style="padding-top:20px">
+  <div class="wrap">
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,52px)">Il tuo investimento</h2>
+    <p class="lead rv">Non è una spesa: in meno di tre mesi è già ripagato, e da lì in poi <b>risparmi più di 220&nbsp;€ ogni mese</b>.</p>
+    <div class="preco rv">
+      <div><div class="v">550&nbsp;€</div><span class="u">pagamento unico</span></div>
+      <ul>
+        <li>Configurazione completa, fatta da me</li>
+        <li>2 incontri online da un'ora</li>
+        <li>Bot per DM, commenti e WhatsApp</li>
+        <li>IA per sponsorizzate e contenuti</li>
+        <li>Assistenza su WhatsApp tutti i giorni per 30 giorni</li>
+      </ul>
+      <a class="quero" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20come%C3%A7ar." data-opcao="quero">Iniziamo →</a>
+    </div>
+  </div>
+</section>
+
+<!-- QUEM -->
+<section data-secao="quem" style="padding-top:10px">
+  <div class="wrap">
+    <div class="eu rv"><img src="midia/matheus.png" alt="" width="573" height="1000"><div><div class="hand" style="font-size:24px">chi sono ↓</div><div style="font-weight:800;font-size:15px">Matheus · metto l'IA al lavoro nelle aziende</div></div></div>
+    <h2 class="display rv" style="font-size:clamp(34px,9vw,52px);margin-top:22px">Il lavoro di <span class="grad">20 persone</span>, fatto dall'IA</h2>
+    <p class="lead rv">Per un'azienda mia cliente, 20 persone rispondevano a chi scriveva per la prima volta: oggi le risposte le dà l'IA, con <b>circa 190 mila&nbsp;€ risparmiati ogni anno</b>. Da te è molto più semplice: è il lavoro di una persona sola.</p>
+    <div class="grid2" style="margin-top:22px">
+      <div class="machine rv"><div class="t" style="font-size:30px;font-stretch:125%">80 mila&nbsp;€</div><div class="sub">risparmiati ogni anno: al posto di 6 programmi, un solo sistema fatto con l'IA</div></div>
+      <div class="machine rv"><div class="t" style="font-size:30px;font-stretch:125%">115 mila&nbsp;€</div><div class="sub">di vendite recuperate con i messaggi su WhatsApp</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHAMADA -->
+<section class="cta" data-secao="proximo_passo" style="padding-top:20px">
+  <div class="wrap">
+    <div class="rv" style="position:relative">
+      <div class="tape" style="left:50%;top:-12px;margin-left:-48px"></div>
+      <div class="machine">
+        <div class="hand" style="color:var(--pen-soft);font-size:25px">il prossimo passo ↓</div>
+        <div class="grande">Scrivimi su WhatsApp</div>
+        <div class="sub" style="font-size:16px;margin-bottom:18px">Fissiamo il primo incontro e comincio subito a preparare il tuo sistema.</div>
+        <a class="btn" href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar." data-opcao="geral">Apri WhatsApp →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">L'abbonamento a Claude (circa 22&nbsp;€ al mese) lo paghi tu, direttamente sul tuo account. Bot e inserzioni usano gli strumenti ufficiali e gratuiti di Meta e di WhatsApp Business. Il budget delle sponsorizzate resta a parte, come oggi.<br>MATHEUS · EUSOUMATHEUS.COM.BR</div>
+</footer>
+
+<div class="fixa" id="fixa"><span>Shirley, hai qualche dubbio?</span><a href="https://wa.me/5521966452854?text=Oi%20Matheus%21%20Vi%20a%20proposta%20e%20quero%20conversar." data-opcao="barra">Scrivimi →</a></div>
+
+<script>
+(function () {
+  var cl = function () { if (window.clarity) window.clarity.apply(null, arguments); };
+  cl("set", "proposta", "shirley-tratti-linea");
+  // entradas suaves e o anel que se desenha
+  var vistos = {};
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    });
+  }, { threshold: .15 });
+  document.querySelectorAll(".rv, .ring").forEach(function (el) { io.observe(el); });
+  // o Clarity anota cada parte que ele chegou a ver
+  var io2 = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var s = e.target.getAttribute("data-secao");
+      if (e.isIntersecting && !vistos[s]) { vistos[s] = 1; cl("event", "viu_" + s); }
+    });
+  }, { threshold: .35 });
+  document.querySelectorAll("[data-secao]").forEach(function (el) { io2.observe(el); });
+  // qual botão ele clicou
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("[data-opcao]");
+    if (a) { cl("event", "quero_" + a.getAttribute("data-opcao")); cl("set", "opcao_clicada", a.getAttribute("data-opcao")); }
+    var pdf = ev.target.closest && ev.target.closest('a[href$=".pdf"]');
+    if (pdf) cl("event", "baixou_pdf");
+  }, true);
+  // barra fixa: aparece depois do topo e some quando a chamada final está na tela
+  var fixa = document.getElementById("fixa"), topo = document.querySelector(".hero"), cta = document.querySelector(".cta");
+  function mostra() {
+    var chegou = window.scrollY + window.innerHeight > cta.getBoundingClientRect().top + window.scrollY + 120;
+    fixa.classList.toggle("on", window.scrollY > topo.offsetHeight && !chegou);
+  }
+  window.addEventListener("scroll", mostra, { passive: true });
+})();
+</script>
